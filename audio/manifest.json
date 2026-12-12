@@ -324,6 +324,18 @@
    "file": "audio/ui_ok.mp3",
    "loop": false
   },
+  "vo_depart_30": {
+   "file": "audio/vo_depart_30.mp3",
+   "loop": false
+  },
+  "vo_depart_60": {
+   "file": "audio/vo_depart_60.mp3",
+   "loop": false
+  },
+  "vo_depart_now": {
+   "file": "audio/vo_depart_now.mp3",
+   "loop": false
+  },
   "vo_dispatch_1": {
    "file": "audio/vo_dispatch_1.mp3",
    "loop": false

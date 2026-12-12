@@ -463,7 +463,7 @@ function setStage(st){G.stage=st;const names=['','EXPLORATION','ANOMALIES','ACTI
   if(st===4){let n=0;for(const l of G.lights){if(Math.random()<0.6){l.on=false;l.emerg=true;n++;}}}
   if(st===5&&(mpHost()||!MP.on)){const hasMajor=G.creatures.some(c=>CREATURES[c.kind].major);const rp=spawnCell(hasMajor?ri(Math.random,0,G.map.L-1):0);spawnCreature(hasMajor?'hound':'warden',rp.x,rp.z,rp.k);}
   if(st===6){G.fx.rumble=true;for(const id in G.doors){const d=G.doors[id];if(!d.blast&&Math.random()<0.15)d.jam=true;}}
-  if(st===7){G.mission.departT=60;Aud.alarm();toast('🚐 THE VAN LEAVES IN 60 SECONDS — get inside or lose what you carry','big');}
+  if(st===7){G.mission.departT=60;Aud.alarm();setTimeout(()=>{Aud.duck(0.4,5);Aud.play('vo_depart_60',null,1,{noVar:true,lp:2600,dest:Aud.voiceBus});},1500);toast('🚐 THE VAN LEAVES IN 60 SECONDS — get inside or lose what you carry','big');}
   if(st===6){toast('🏚 THE SITE IS COLLAPSING. The van leaves at 10:00 sharp.','big');}
   if(st===2&&(mpHost()||!MP.on)&&!G.mission.tutorial){const near=G.creatures.some(c=>c.k===P.k&&c.visible!==false);if(!near)runEvent('creature',true);}
   if(st>=6)Aud.musicSet(Math.max(Aud.music.target||0,4));
