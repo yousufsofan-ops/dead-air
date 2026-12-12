@@ -356,6 +356,30 @@
    "file": "audio/vo_intern_2.mp3",
    "loop": false
   },
+  "vo_pa_1": {
+   "file": "audio/vo_pa_1.mp3",
+   "loop": false
+  },
+  "vo_pa_2": {
+   "file": "audio/vo_pa_2.mp3",
+   "loop": false
+  },
+  "vo_pa_3": {
+   "file": "audio/vo_pa_3.mp3",
+   "loop": false
+  },
+  "vo_pa_4": {
+   "file": "audio/vo_pa_4.mp3",
+   "loop": false
+  },
+  "vo_pa_5": {
+   "file": "audio/vo_pa_5.mp3",
+   "loop": false
+  },
+  "vo_pa_6": {
+   "file": "audio/vo_pa_6.mp3",
+   "loop": false
+  },
   "vo_radio_1": {
    "file": "audio/vo_radio_1.mp3",
    "loop": false

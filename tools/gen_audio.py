@@ -104,6 +104,12 @@ CLIPS = [
     S('amb_yard', 'seamless night rain in an industrial yard, distant thunder, a van engine idling', 16, 0.4, loop=True),
 ]
 VOICE = [
+    ('vo_pa_1', 'Attention. Attention. All personnel return to the lobby. Do not open the doors for anyone who knocks.'),
+    ('vo_pa_2', 'Lockdown procedures are now in effect. This is not a drill. Please remain where you are. Please remain quiet.'),
+    ('vo_pa_3', 'Will the owner of the white van please return to the lobby. Your vehicle is about to depart.'),
+    ('vo_pa_4', 'Headcount. Four in. Three out. Four in. Three out.'),
+    ('vo_pa_5', 'The company thanks you for your service. Please leave your flashlights at the door on your way down.'),
+    ('vo_pa_6', 'Attention. Someone on the lower floor is calling your name. It is not who you think it is.'),
     ('vo_home', 'You are home. Take your medication, and go to sleep. Dispatch will call you at six.'),
     ('vo_home_after', 'You are home. Take your medication. Sleep. We are already inside.'),
     ('vo_dispatch_after', 'Welcome back, recovery team. There is no site today. Come home. You are part of us now.'),

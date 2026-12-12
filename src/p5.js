@@ -368,6 +368,7 @@ const SCARE_MENU=[
   {id:'peripheral',min:1,big:0,cd:70, fit:bb=>U.cprod([bb.get('dread'),bb.get('dark'),U.inv(bb.get('danger')),0.5+0.5*bb.get('iso')])},
   {id:'doorbehind',min:1,big:0,cd:60, fit:bb=>U.cprod([bb.get('dread'),bb.get('closedDoor'),U.inv(bb.get('danger'))])},
   {id:'whisper',   min:1,big:0,cd:200,fit:bb=>U.cprod([bb.get('dread'),bb.get('dark'),bb.get('iso'),U.inv(bb.get('danger'))])},
+  {id:'pa',        min:1,big:0,cd:140,fit:bb=>U.cprod([0.4+0.6*bb.get('dread'),U.inv(bb.get('danger')),0.7])},
   {id:'radio',     min:1,big:0,cd:60, fit:bb=>U.cprod([0.5+0.5*bb.get('dread'),bb.get('radio')])},
   {id:'ownvoice',  min:2,big:0,cd:120,fit:bb=>U.cprod([bb.get('dread'),bb.get('iso'),bb.get('voice')])},
   {id:'goldroom',  min:1,big:0,cd:150,fit:bb=>U.cprod([bb.get('relief'),0.6])},
@@ -424,6 +425,7 @@ function runEvent(id,quiet,chosen){const data={};const pls=alivePlayers();const 
       if(!spot)return;data.kind=kind;data.p=[spot.x,layerY(tp.k),spot.z];data.k=tp.k;data.yaw=Math.atan2(tp.pos.x-spot.x,tp.pos.z-spot.z);data.pid=tp.id;break;}
     case 'doorbehind':{if(!tp)return;const D=G.director;const cds=D.closed.filter(c=>c.pid===tp.id&&G.t-c.t<75&&G.doors[c.id]&&G.doors[c.id].open<0.5&&G.doors[c.id].k===tp.k);let best=null;for(const c of cds){const d=G.doors[c.id];const dist=dist2(d.x,d.z,tp.pos.x,tp.pos.z);if(dist>4&&dist<16&&!lookingAtPoint(tp,d.x,d.z,0.3))best=d;}if(!best)return;best.locked=false;setDoorHost(best,1,false);hostEvent(tp.id,{k:'doorbehind'});return;}
     case 'whisper':{if(!tp)return;hostEvent(tp.id,{k:'whisper',i:1+Math.floor(Math.random()*3)});return;}
+    case 'pa':{const used=G.director.paUsed=G.director.paUsed||{};const pool=[1,2,3,4,5,6].filter(i=>!used[i]);const i=pool.length?pick(pool):1+Math.floor(Math.random()*6);used[i]=true;data.i=i;data.p=tp?[tp.pos.x+(Math.random()-0.5)*30,layerY(tp.k)+2.4,tp.pos.z+(Math.random()-0.5)*30]:null;break;}
     case 'fakeout':{if(!tp)return;const a=Math.random()*TAU,d=2.5+Math.random()*2;data.p=[tp.pos.x+Math.sin(a)*d,layerY(tp.k)+1,tp.pos.z+Math.cos(a)*d];data.pid=tp.id;
       /* the real one: six to ten seconds after everyone relaxes */const D=G.director;D.pending.push({t:G.t+6+Math.random()*4,fn:()=>{const pl=alivePlayers().find(p=>p.id===tp.id);if(!pl||pl.inVan)return;const eco=(G.mission.eco&&G.mission.eco.length)?G.mission.eco.filter(k=>['hound','echo','stack','crawler','collector','sleeper'].indexOf(k)>=0):[];const kind=eco.length?pick(eco):'hound';const b=Math.random()*TAU;const rp=spawnCell(pl.k);spawnCreature(kind,rp.x,rp.z,pl.k,{state:kind==='hound'?'chase':'hunt'});const c=G.creatures[G.creatures.length-1];if(c){c.target=pl.id;c.lastSeen=G.t;c.lastHeard={x:pl.pos.x,z:pl.pos.z,k:pl.k,t:G.t,loud:1};}runEvent('lightsout');}});break;}
   }
@@ -431,6 +433,7 @@ function runEvent(id,quiet,chosen){const data={};const pls=alivePlayers();const 
 }
 function applyEvent(id,d,quiet){switch(id){
     case 'peripheral':spawnGhost(d.kind,d.p,d.k,d.yaw,d.pid);break;
+    case 'pa':{const p=d.p?new THREE.Vector3(d.p[0],d.p[1],d.p[2]):null;Aud.radioClick();Aud.noise(0.5,0.12,p,{f:1800,type:'bandpass',q:1.5});setTimeout(()=>{Aud.play('vo_pa_'+(d.i||1),p,0.9,{noVar:true,lp:2200,dest:Aud.voiceBus});Aud.duck(0.3,8);},500);if(S.set.subs)setTimeout(()=>subtitle('[the PA system crackles]'),300);G.fx.flicker=Math.max(G.fx.flicker,1.5);break;}
     case 'fakeout':{const p=new THREE.Vector3(d.p[0],d.p[1],d.p[2]);if(!Aud.play('fake_drop',p,0.9))Aud.impact(0.8,p);if(S.set.subs)subtitle('[something fell]');if(d.pid===P.id)G.fx.shake+=0.25;break;}
   case 'lightsout':G.fx.lightsOut=d.t;toast('💡 The lights just went out.');Aud.tone(200,0.6,'sawtooth',0.1,null,{slide:60,lp:600});Aud.musicSet(Math.max(Aud.music.target||0,1));break;
   case 'flicker':if(d.pid===P.id){G.fx.flicker=7;toast('🔦 Your flashlight is flickering.');}break;
