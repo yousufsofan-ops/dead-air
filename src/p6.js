@@ -65,7 +65,8 @@ function hostMsg(id,d,conn){if(!d||!d.t)return;
   }}
 function hostAct(id,a){const av=G.avatars[id];
   switch(a.k){
-    case 'hide':hostNoteHide(id,20,true);break;case 'gasp':hostNoteHide(id,10,false);break;
+    case 'floorbreak':breakFloor(a.l,a.cx,a.cz,true);bcast({t:'ev',k:'floorbreak',l:a.l,cx:a.cx,cz:a.cz});break;case 'photo':photoStun(id,a);break;case 'vend':{const o=G.objById[a.id];if(o&&o.held===null){removeObj(o);bcast({t:'ev',k:'rmobj',id:o.id});}break;}
+case 'hide':hostNoteHide(id,20,true);break;case 'gasp':hostNoteHide(id,10,false);break;
 case 'grab':{const o=G.objById[a.id];if(!o||o.carrier||o.held!==null&&o.held!==id)return;o.held=id;o.lastHolder=id;o.sleep=false;o.mesh.visible=!a.pocket;if(av)av.hold=a.pocket?av.hold:o.id;bcast({t:'ev',k:'held',id:o.id,pid:id,pocket:!!a.pocket});if(o.special==='tag')objectiveProgress('researcher');break;}
     case 'grab2':{const o=G.objById[a.id];if(!o)return;if(o.holders.indexOf(id)<0)o.holders.push(id);o.sleep=false;bcast({t:'ev',k:'holders',id:o.id,h:o.holders});break;}
     case 'drop':{const o=G.objById[a.id];if(!o)return;o.held=null;o.holders=o.holders.filter(h=>h!==id);o.sleep=false;o.p.set(a.p[0],a.p[1],a.p[2]);o.v.set(a.v[0],a.v[1],a.v[2]);if(a.spin)o.spin=a.spin;o.mesh.visible=true;o.k=av?av.k:o.k;bcast({t:'ev',k:'held',id:o.id,pid:null,p:a.p,v:a.v,spin:a.spin||0},null);break;}
@@ -117,6 +118,7 @@ function clientEvent(d){if(G.state!=='play'&&['spawn'].indexOf(d.k)<0)return;
   switch(d.k){
     case 'held':{const o=G.objById[d.id];if(!o)return;if(d.pid===null||d.pid===undefined){o.held=null;o.holders=[];o.mesh.visible=true;o.sleep=false;if(d.p)o.p.set(d.p[0],d.p[1],d.p[2]);if(d.v)o.v.set(d.v[0],d.v[1],d.v[2]);if(d.spin)o.spin=d.spin;if(P.hands===o.id)P.hands=null;const i=P.pockets.indexOf(o.id);if(i>=0)P.pockets.splice(i,1);updateInv();}else{o.held=d.pid;o.lastHolder=d.pid;o.mesh.visible=!d.pocket;if(d.pid!==P.id&&(P.hands===o.id||P.pockets.indexOf(o.id)>=0)){/* stolen race: we lose it */P.hands=P.hands===o.id?null:P.hands;P.pockets=P.pockets.filter(x=>x!==o.id);updateInv();toast('🫳 '+nameOf(d.pid)+' grabbed that first.');}}break;}
     case 'holders':{const o=G.objById[d.id];if(o){o.holders=d.h.slice();o.held=null;if(o.holders.length>=2&&o.holders.indexOf(P.id)>=0)toast('🫳 Both carrying — move together');}break;}
+    case 'floorbreak':breakFloor(d.l,d.cx,d.cz,false);break;
     case 'rattle':{const dd=G.doors[d.id];if(dd){dd.rattle=d.t;Aud.rattle(new THREE.Vector3(dd.x,layerY(dd.k)+1,dd.z),d.t);}break;}
     case 'door':{const dd=G.doors[d.id];if(dd){dd.target=d.o;Aud.door(new THREE.Vector3(dd.x,layerY(dd.k)+1,dd.z),d.slam);if(d.slam)doorSlamFeel(dd);}break;}
     case 'unlock':{const dd=G.doors[d.id];if(dd){dd.locked=false;dd.target=1;}break;}
