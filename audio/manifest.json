@@ -336,6 +336,18 @@
    "file": "audio/vo_dispatch_3.mp3",
    "loop": false
   },
+  "vo_dispatch_4": {
+   "file": "audio/vo_dispatch_4.mp3",
+   "loop": false
+  },
+  "vo_dispatch_5": {
+   "file": "audio/vo_dispatch_5.mp3",
+   "loop": false
+  },
+  "vo_dispatch_6": {
+   "file": "audio/vo_dispatch_6.mp3",
+   "loop": false
+  },
   "vo_dispatch_after": {
    "file": "audio/vo_dispatch_after.mp3",
    "loop": false
@@ -382,6 +394,14 @@
   },
   "vo_radio_1": {
    "file": "audio/vo_radio_1.mp3",
+   "loop": false
+  },
+  "vo_result_fail": {
+   "file": "audio/vo_result_fail.mp3",
+   "loop": false
+  },
+  "vo_result_ok": {
+   "file": "audio/vo_result_ok.mp3",
    "loop": false
   },
   "warden_chains": {

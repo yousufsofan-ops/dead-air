@@ -104,6 +104,11 @@ CLIPS = [
     S('amb_yard', 'seamless night rain in an industrial yard, distant thunder, a van engine idling', 16, 0.4, loop=True),
 ]
 VOICE = [
+    ('vo_dispatch_4', 'Site telemetry shows movement on the lower floors. That is normal. Everything about this is normal.'),
+    ('vo_dispatch_5', 'Keep your radio channel clear. If you hear your own voice on it, that is not you.'),
+    ('vo_dispatch_6', 'Insurance reminder: the company does not cover injuries sustained below the surface. Or above it.'),
+    ('vo_result_ok', 'Vehicle accounted for. Payroll pending. Go home and rest. You have earned it.'),
+    ('vo_result_fail', 'Vehicle returned empty. Contract voided. Your positions will be filled by morning.'),
     ('vo_pa_1', 'Attention. Attention. All personnel return to the lobby. Do not open the doors for anyone who knocks.'),
     ('vo_pa_2', 'Lockdown procedures are now in effect. This is not a drill. Please remain where you are. Please remain quiet.'),
     ('vo_pa_3', 'Will the owner of the white van please return to the lobby. Your vehicle is about to depart.'),
