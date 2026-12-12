@@ -425,7 +425,7 @@ function soundHorn(){if(G.hornT>G.t)return;G.hornT=G.t+25;const m=G.map;const p=
 function setHidden(on,p){if(on===!!P.hidden)return;
   if(on){if(P.hands){const o=G.objById[P.hands];if(o&&o.sz>=2){toast('🚪 Too big to take in there. Drop it first.');Aud.ui('bad');return;}}
     if(mpHost())hostNoteHide(P.id,20,true);else sendAct({k:'hide'});
-    P.hidden=true;P.hideSpot=p;P.hideYaw=p.rot;P.pos.set(p.x,layerY(P.k),p.z);P.vel.set(0,0,0);P.breath=0;P.gaspT=0;P.flash=false;P.crouch=false;P.sprint=false;
+    P.hidden=true;P.hideSpot=p;P.hideYaw=p.rot;if(G.mission)G.mission.hid=true;P.pos.set(p.x,layerY(P.k),p.z);P.vel.set(0,0,0);P.breath=0;P.gaspT=0;P.flash=false;P.crouch=false;P.sprint=false;
     Aud.door(P.pos.clone().add(new THREE.Vector3(0,1,0)),false);$('hideUI').style.display='block';$('hideVig').style.display='block';G.fx.shake+=0.15;
     hintOnce('hide','You are inside. Hold Space to hold your breath when something is close: breathing is quiet, not silent, and gasping is loud. If it saw you climb in, it knows where you are.');}
   else{P.hidden=false;const sp=P.hideSpot;P.hideSpot=null;if(sp){const fx=Math.sin(P.hideYaw),fz=Math.cos(P.hideYaw);P.pos.set(sp.x+fx*0.95,layerY(P.k),sp.z+fz*0.95);const q={x:P.pos.x,z:P.pos.z};collideCircle(G.map,P.k,q,0.35,P.pos.y,1.6);P.pos.x=q.x;P.pos.z=q.z;Aud.door(P.pos.clone().add(new THREE.Vector3(0,1,0)),false);}
