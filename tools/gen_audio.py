@@ -96,6 +96,10 @@ CLIPS = [
     S('whisper_3', 'a wet whisper right at the ear that says we know your name, horror, very close, dry', 2.4, 0.8),
     S('breath_close', 'slow heavy breathing of a large creature right behind the listener, wet, close, horror, dry', 4.0, 0.7),
     S('fake_drop', 'a metal can knocked off a shelf and rolling on concrete in an empty warehouse, close', 2.0, 0.6),
+    S('music_calm', 'seamless loop, horror ambient music bed, sub bass drone, sparse detuned piano notes far away, faint tape hiss, no percussion, slow', 28, 0.5, loop=True),
+    S('music_dread', 'seamless loop, rising tension horror underscore, low cello swells, dissonant string cluster creeping, slow heartbeat thud, never resolves', 28, 0.5, loop=True),
+    S('music_hunt', 'seamless loop, frantic horror chase music, pounding irregular drums, screeching strings, distorted bass stabs, relentless', 24, 0.5, loop=True),
+    S('music_collapse', 'seamless loop, apocalyptic horror climax music, massive brass clusters, sub drops, alarm tones, processed screaming choir drone', 24, 0.5, loop=True),
     S('amb_home', 'seamless quiet suburban street at three in the morning, crickets, a porch light buzzing, one distant dog bark, very soft wind', 14, 0.4, loop=True),
     S('amb_yard', 'seamless night rain in an industrial yard, distant thunder, a van engine idling', 16, 0.4, loop=True),
 ]

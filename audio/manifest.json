@@ -176,6 +176,22 @@
    "file": "audio/mourner_sob_2.mp3",
    "loop": false
   },
+  "music_calm": {
+   "file": "audio/music_calm.mp3",
+   "loop": true
+  },
+  "music_collapse": {
+   "file": "audio/music_collapse.mp3",
+   "loop": true
+  },
+  "music_dread": {
+   "file": "audio/music_dread.mp3",
+   "loop": true
+  },
+  "music_hunt": {
+   "file": "audio/music_hunt.mp3",
+   "loop": true
+  },
   "phone_ring": {
    "file": "audio/phone_ring.mp3",
    "loop": false
