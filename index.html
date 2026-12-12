@@ -1318,6 +1318,7 @@ function lookTarget(){/* returns {kind, obj/door/..., dist, label} nearest along
   if(m.specials.beacon&&m.specials.beacon.k===P.k&&!m.specials.beacon.done){const t=m.specials.beacon;consider('beac',t,new THREE.Vector3(t.x,layerY(t.k)+1.2,t.z),0.7,2.8,'Hold E · Activate beacon');}
   if(m.hatch&&P.k===0&&!G.mission.hatchUsed)consider('hatch',m.hatch,new THREE.Vector3(m.hatch.x,0.1,m.hatch.z),0.5,2.4,m.hatch.found?'Climb out (emergency hatch)':'Maintenance hatch');
   if(m.elev&&P.k!==undefined){const e=m.elev;const inCab=Math.abs(P.pos.x-e.wx)<1.1&&Math.abs(P.pos.z-e.wz)<1.1;if(inCab)consider('elev',e,new THREE.Vector3(e.wx-0.9,layerY(P.k)+1.3,e.wz+0.9),0.6,2.2,'Elevator · '+(P.k===0?'Descend to bottom':'Up to surface'));}
+  if(G.mission.state==='play'&&P.k===0&&!P.inVan&&dist2(P.pos.x,P.pos.z,m.van.x,m.van.z-3.2)<9)consider('horn',null,new THREE.Vector3(m.van.x,1.3,m.van.z-3.4),0.9,2.6,(G.hornT>G.t)?'Horn recharging':'Sound the horn · every creature on this floor comes to the van');
   if(P.inVan&&G.mission.state==='play'&&!vanLocked())consider('van',null,new THREE.Vector3(m.van.x,1.5,m.van.z+0.3),0.9,2.6,mpHost()||!MP.on?'DEPART ('+readyCount()+' in van)':'Waiting for host to depart ('+readyCount()+' in van)');
   for(const id in G.avatars){const a=G.avatars[id];if(a.k!==P.k)continue;if(a.downed&&!a.dead)consider('revive',a,a.pos.clone().add(new THREE.Vector3(0,0.5,0)),0.8,2.4,'Hold E · Revive '+a.name);else if(P.medkits>0&&a.hp<100&&!a.dead)consider('heal',a,a.pos.clone().add(new THREE.Vector3(0,1,0)),0.6,2.2,'Hold H · Medkit '+a.name);}
   for(const c of G.creatures){if(c.kind==='mimic'&&c.state==='hidden'&&c.k===P.k)consider('mimic',c,c.pos.clone().add(new THREE.Vector3(0,0.35,0)),0.7,3,'Pick up Reinforced Strongbox · 6,500 cr');if(c.kind==='stack'&&c.state==='hidden'&&c.k===P.k)consider('stack',c,c.pos.clone().add(new THREE.Vector3(0,0.4,0)),0.7,3,'Pick up Sealed Container · 3,000 cr');}
@@ -1329,7 +1330,7 @@ function interact(){if(P.dead)return;if(P.hidden){setHidden(false);return;}const
   else if(t.kind==='doc')readDoc(t.ref);
   else if(t.kind==='hatch'){if(!t.ref.found){t.ref.found=true;toast('🔧 Emergency hatch found — leads to the yard');if(mpHost())bcast({t:'ev',k:'hatch'});else sendAct({k:'hatch'});}else{useHatch();}}
   else if(t.kind==='elev')useElevator();
-  else if(t.kind==='van'){if(mpHost()||!MP.on)startDepart();}
+  else if(t.kind==='van'){if(mpHost()||!MP.on)startDepart();}else if(t.kind==='horn')soundHorn();
   else if(t.kind==='stack'){if(mpHost())stackReveal(t.ref,P.id);else sendAct({k:'stack',id:t.ref.id});}
   else if(t.kind==='mimic'){if(mpHost())mimicTrigger(t.ref,P.id);else sendAct({k:'mimic',id:t.ref.id});}
 }
@@ -1400,6 +1401,7 @@ function vendTier(v){return v>=1500?['medkit','🩹 medkit']:v>=600?['battery','
 function vendLabel(){const o=P.hands&&G.objById[P.hands];if(!o||o.kind!=='item')return 'Vending machine · hold something worth 250+ cr';if(o.special)return 'Vending machine · it does not want that';const t=vendTier(o.value||0);return t?'Feed it '+(o.name||'this')+' → '+t[1]:'Vending machine · '+(o.name||'this')+' is not worth enough (250+)';}
 function useVend(){const o=P.hands&&G.objById[P.hands];if(!o||o.kind!=='item'||o.special){Aud.ui('bad');return;}const t=vendTier(o.value||0);if(!t){Aud.ui('bad');return;}P.hands=null;o.held=null;if(mpHost()){removeObj(o);if(MP.on)bcast({t:'ev',k:'rmobj',id:o.id});}else sendAct({k:'vend',id:o.id});
   if(t[0]==='medkit')P.medkits++;else if(t[0]==='battery')P.spare++;else P.flares++;updateInv();updateVitals&&updateVitals();Aud.ui('cash');Aud.metalClick(null,0.15,900);toast('🏧 '+t[1]+' dispensed. The company thanks you for your contribution.');G.mission.stats.vended=(G.mission.stats.vended||0)+1;}
+function soundHorn(){if(G.hornT>G.t)return;G.hornT=G.t+25;const m=G.map;const p=new THREE.Vector3(m.van.x,1.3,m.van.z-3);Aud.tone(196,1.1,'sawtooth',0.55,p,{lp:900});Aud.tone(247,1.1,'sawtooth',0.4,p,{lp:900});Aud.tone(98,1.2,'square',0.25,p,{lp:400});G.fx.shake+=0.25;emitNoise(p,0,1.0,'horn');if(mpHost()){for(const c of G.creatures){if(c.k===0&&CR_CFG[c.kind]&&CR_CFG[c.kind].hear){c.lastHeard={x:p.x,z:p.z,k:0,t:G.t,loud:1,kind:'horn'};if(c.state==='chase'||c.state==='hunt'){c.state='investigate';c.target=null;}}}}else sendAct({k:'horn'});toast('📯 HORN · everything on this floor is coming to the van. Move.','big');hintOnce('horn','The horn pulls every creature on the ground floor to the van and breaks their chase. Use it to free a teammate, then be somewhere else.');}
 function setHidden(on,p){if(on===!!P.hidden)return;
   if(on){if(P.hands){const o=G.objById[P.hands];if(o&&o.sz>=2){toast('🚪 Too big to take in there. Drop it first.');Aud.ui('bad');return;}}
     if(mpHost())hostNoteHide(P.id,20,true);else sendAct({k:'hide'});
@@ -2053,7 +2055,7 @@ function hostMsg(id,d,conn){if(!d||!d.t)return;
 function hostAct(id,a){const av=G.avatars[id];
   switch(a.k){
     case 'floorbreak':breakFloor(a.l,a.cx,a.cz,true);bcast({t:'ev',k:'floorbreak',l:a.l,cx:a.cx,cz:a.cz});break;case 'photo':photoStun(id,a);break;case 'vend':{const o=G.objById[a.id];if(o&&o.held===null){removeObj(o);bcast({t:'ev',k:'rmobj',id:o.id});}break;}
-case 'hide':hostNoteHide(id,20,true);break;case 'gasp':hostNoteHide(id,10,false);break;
+case 'hide':hostNoteHide(id,20,true);break;case 'gasp':hostNoteHide(id,10,false);break;case 'horn':{const m=G.map;const p=new THREE.Vector3(m.van.x,1.3,m.van.z-3);Aud.tone(196,1.1,'sawtooth',0.55,p,{lp:900});Aud.tone(247,1.1,'sawtooth',0.4,p,{lp:900});emitNoiseHost(p.x,p.y,p.z,0,1.0,'horn',id);for(const c of G.creatures){if(c.k===0&&CR_CFG[c.kind]&&CR_CFG[c.kind].hear){c.lastHeard={x:p.x,z:p.z,k:0,t:G.t,loud:1,kind:'horn'};if(c.state==='chase'||c.state==='hunt'){c.state='investigate';c.target=null;}}}bcast({t:'toast',s:'📯 Someone sounded the horn. Everything is going to the van.'});break;}
 case 'grab':{const o=G.objById[a.id];if(!o||o.carrier||o.held!==null&&o.held!==id)return;o.held=id;o.lastHolder=id;o.sleep=false;o.mesh.visible=!a.pocket;if(av)av.hold=a.pocket?av.hold:o.id;bcast({t:'ev',k:'held',id:o.id,pid:id,pocket:!!a.pocket});if(o.special==='tag')objectiveProgress('researcher');break;}
     case 'grab2':{const o=G.objById[a.id];if(!o)return;if(o.holders.indexOf(id)<0)o.holders.push(id);o.sleep=false;bcast({t:'ev',k:'holders',id:o.id,h:o.holders});break;}
     case 'drop':{const o=G.objById[a.id];if(!o)return;o.held=null;o.holders=o.holders.filter(h=>h!==id);o.sleep=false;o.p.set(a.p[0],a.p[1],a.p[2]);o.v.set(a.v[0],a.v[1],a.v[2]);if(a.spin)o.spin=a.spin;o.mesh.visible=true;o.k=av?av.k:o.k;bcast({t:'ev',k:'held',id:o.id,pid:null,p:a.p,v:a.v,spin:a.spin||0},null);break;}
