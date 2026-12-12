@@ -137,7 +137,7 @@ function creatureDoors(c,hx,hz,speed,dt){
 function setDoorHost(d,o,slam){d.target=o;const p=new THREE.Vector3(d.x,layerY(d.k)+1,d.z);Aud.door(p,slam);if(slam)doorSlamFeel(d);if(MP.on)bcast({t:'ev',k:'door',id:d.id,o,slam:!!slam});}
 function hostDamage(pid,amt,src){if(pid===P.id){hurt(amt,src);return;}if(MP.on)sendTo(pid,{t:'ev',k:'damage',amt,src});}
 function hostEvent(pid,ev){if(pid===P.id)applyLocalEvent(ev);else if(MP.on)sendTo(pid,{t:'ev',k:'local',ev});}
-function applyLocalEvent(ev){if(ev.k==='photo'){S.photos=S.photos||{};if(!S.photos[ev.kind]){S.photos[ev.kind]=Date.now();save();}return;}
+function applyLocalEvent(ev){if(ev.k==='photo'){if(G.mission){G.mission.photoed=G.mission.photoed||{};G.mission.photoed[ev.kind]=true;}S.photos=S.photos||{};if(!S.photos[ev.kind]){S.photos[ev.kind]=Date.now();save();}return;}
   if(ev.k==='yank'){if(P.hidden)setHidden(false);toast('🚪 IT FOUND YOU','big');Aud.sting('scare');G.fx.shake+=1.2;G.fx.glitch=Math.max(G.fx.glitch,0.8);P.kick=1;return;}
   if(ev.k==='whisper'){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const p=new THREE.Vector3(P.pos.x-fx*0.5,P.pos.y+1.5,P.pos.z-fz*0.5);if(!Aud.play('whisper_'+(ev.i||1),p,1.0,{noVar:true}))Aud.creature('echo',p,1);setTimeout(()=>Aud.play('breath_close',p,0.5),900);G.fx.shake+=0.25;G.fx.glitch=Math.max(G.fx.glitch,0.35);if(S.set.subs)subtitle('[...right behind you]');Aud.duck(0.7,2.5);return;}
   if(ev.k==='doorbehind'){if(S.set.subs)subtitle('[the door you closed just opened]');G.fx.shake+=0.15;return;}

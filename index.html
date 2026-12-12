@@ -1395,9 +1395,9 @@ const NOISES=[];
 function takePhoto(o){if(o.shotCd>G.t)return;if((o.shots||0)<=0){toast('📸 Out of film.');Aud.ui('bad');return;}o.shots--;o.shotCd=G.t+1.1;o.name='Polaroid ('+o.shots+')';updateInv();
   const fl=$('camFlash');if(fl&&S.set.flash!==false){fl.style.transition='none';fl.style.opacity='0.95';requestAnimationFrame(()=>{fl.style.transition='opacity .45s';fl.style.opacity='0';});}
   Aud.metalClick(null,0.2,2400);setTimeout(()=>Aud.noise(0.08,0.35,null,{f:6000,type:'highpass'}),40);G.fx.shake+=0.12;emitNoise(P.pos,P.k,0.45,'flash');if(G.flash)G.fx.flashBoost=0.35;
-  const data={p:[P.pos.x,P.pos.y+1.5,P.pos.z],yaw:P.yaw,pitch:P.pitch,k:P.k};if(mpHost())photoStun(P.id,data);else sendAct(Object.assign({k:'photo'},data));}
+  const data={p:[P.pos.x,P.pos.y+1.5,P.pos.z],yaw:P.yaw,pitch:P.pitch||0,fl:P.k};if(mpHost())photoStun(P.id,data);else sendAct(Object.assign({k:'photo'},data));}
 function photoStun(pid,a){const M=G.mission;if(!M)return;const px=a.p[0],py=a.p[1],pz=a.p[2];const fx=-Math.sin(a.yaw)*Math.cos(a.pitch),fy=Math.sin(a.pitch),fz=-Math.cos(a.yaw)*Math.cos(a.pitch);let hits=[];
-  for(const c of G.creatures){if(c.k!==a.k||!c.visible)continue;const dx=c.pos.x-px,dy=(c.pos.y+0.8)-py,dz=c.pos.z-pz;const d=Math.hypot(dx,dy,dz);if(d>12||d<0.3)continue;if((fx*dx+fy*dy+fz*dz)/d<0.8)continue;if(!losClear(G.map,c.k,px,pz,c.pos.x,c.pos.z))continue;hits.push(c);}
+  for(const c of G.creatures){if(c.k!==a.fl||!c.visible)continue;const dx=c.pos.x-px,dy=(c.pos.y+0.8)-py,dz=c.pos.z-pz;const d=Math.hypot(dx,dy,dz);if(d>12||d<0.3)continue;if((fx*dx+fy*dy+fz*dz)/d<0.8)continue;if(!losClear(G.map,c.k,px,pz,c.pos.x,c.pos.z))continue;hits.push(c);}
   for(const c of hits){if(c.kind==='hound'){c.state='cower';c.timer=2.4;c.cowerCd=6;c.fleeFrom=new THREE.Vector3(px,py,pz);}else if(c.kind!=='warden'&&c.kind!=='swarm'&&c.kind!=='drifter'&&c.kind!=='window'){c.stunT=Math.max(c.stunT||0,2.2);}
     M.photoed=M.photoed||{};if(!M.photoed[c.kind]){M.photoed[c.kind]=true;M.photoBonus=(M.photoBonus||0)+500;const cr=CREATURES[c.kind];hostEvent(pid,{k:'toast',s:'📸 First photo of '+(cr?cr.n:c.kind)+' · +500 cr'});hostEvent(pid,{k:'photo',kind:c.kind});}}
   if(hits.length)hostEvent(pid,{k:'toast',s:'📸 '+hits.length+' in frame'});}
@@ -1586,7 +1586,7 @@ function creatureDoors(c,hx,hz,speed,dt){
 function setDoorHost(d,o,slam){d.target=o;const p=new THREE.Vector3(d.x,layerY(d.k)+1,d.z);Aud.door(p,slam);if(slam)doorSlamFeel(d);if(MP.on)bcast({t:'ev',k:'door',id:d.id,o,slam:!!slam});}
 function hostDamage(pid,amt,src){if(pid===P.id){hurt(amt,src);return;}if(MP.on)sendTo(pid,{t:'ev',k:'damage',amt,src});}
 function hostEvent(pid,ev){if(pid===P.id)applyLocalEvent(ev);else if(MP.on)sendTo(pid,{t:'ev',k:'local',ev});}
-function applyLocalEvent(ev){if(ev.k==='photo'){S.photos=S.photos||{};if(!S.photos[ev.kind]){S.photos[ev.kind]=Date.now();save();}return;}
+function applyLocalEvent(ev){if(ev.k==='photo'){if(G.mission){G.mission.photoed=G.mission.photoed||{};G.mission.photoed[ev.kind]=true;}S.photos=S.photos||{};if(!S.photos[ev.kind]){S.photos[ev.kind]=Date.now();save();}return;}
   if(ev.k==='yank'){if(P.hidden)setHidden(false);toast('🚪 IT FOUND YOU','big');Aud.sting('scare');G.fx.shake+=1.2;G.fx.glitch=Math.max(G.fx.glitch,0.8);P.kick=1;return;}
   if(ev.k==='whisper'){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const p=new THREE.Vector3(P.pos.x-fx*0.5,P.pos.y+1.5,P.pos.z-fz*0.5);if(!Aud.play('whisper_'+(ev.i||1),p,1.0,{noVar:true}))Aud.creature('echo',p,1);setTimeout(()=>Aud.play('breath_close',p,0.5),900);G.fx.shake+=0.25;G.fx.glitch=Math.max(G.fx.glitch,0.35);if(S.set.subs)subtitle('[...right behind you]');Aud.duck(0.7,2.5);return;}
   if(ev.k==='doorbehind'){if(S.set.subs)subtitle('[the door you closed just opened]');G.fx.shake+=0.15;return;}

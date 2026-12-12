@@ -411,9 +411,9 @@ const NOISES=[];
 function takePhoto(o){if(o.shotCd>G.t)return;if((o.shots||0)<=0){toast('📸 Out of film.');Aud.ui('bad');return;}o.shots--;o.shotCd=G.t+1.1;o.name='Polaroid ('+o.shots+')';updateInv();
   const fl=$('camFlash');if(fl&&S.set.flash!==false){fl.style.transition='none';fl.style.opacity='0.95';requestAnimationFrame(()=>{fl.style.transition='opacity .45s';fl.style.opacity='0';});}
   Aud.metalClick(null,0.2,2400);setTimeout(()=>Aud.noise(0.08,0.35,null,{f:6000,type:'highpass'}),40);G.fx.shake+=0.12;emitNoise(P.pos,P.k,0.45,'flash');if(G.flash)G.fx.flashBoost=0.35;
-  const data={p:[P.pos.x,P.pos.y+1.5,P.pos.z],yaw:P.yaw,pitch:P.pitch,k:P.k};if(mpHost())photoStun(P.id,data);else sendAct(Object.assign({k:'photo'},data));}
+  const data={p:[P.pos.x,P.pos.y+1.5,P.pos.z],yaw:P.yaw,pitch:P.pitch||0,fl:P.k};if(mpHost())photoStun(P.id,data);else sendAct(Object.assign({k:'photo'},data));}
 function photoStun(pid,a){const M=G.mission;if(!M)return;const px=a.p[0],py=a.p[1],pz=a.p[2];const fx=-Math.sin(a.yaw)*Math.cos(a.pitch),fy=Math.sin(a.pitch),fz=-Math.cos(a.yaw)*Math.cos(a.pitch);let hits=[];
-  for(const c of G.creatures){if(c.k!==a.k||!c.visible)continue;const dx=c.pos.x-px,dy=(c.pos.y+0.8)-py,dz=c.pos.z-pz;const d=Math.hypot(dx,dy,dz);if(d>12||d<0.3)continue;if((fx*dx+fy*dy+fz*dz)/d<0.8)continue;if(!losClear(G.map,c.k,px,pz,c.pos.x,c.pos.z))continue;hits.push(c);}
+  for(const c of G.creatures){if(c.k!==a.fl||!c.visible)continue;const dx=c.pos.x-px,dy=(c.pos.y+0.8)-py,dz=c.pos.z-pz;const d=Math.hypot(dx,dy,dz);if(d>12||d<0.3)continue;if((fx*dx+fy*dy+fz*dz)/d<0.8)continue;if(!losClear(G.map,c.k,px,pz,c.pos.x,c.pos.z))continue;hits.push(c);}
   for(const c of hits){if(c.kind==='hound'){c.state='cower';c.timer=2.4;c.cowerCd=6;c.fleeFrom=new THREE.Vector3(px,py,pz);}else if(c.kind!=='warden'&&c.kind!=='swarm'&&c.kind!=='drifter'&&c.kind!=='window'){c.stunT=Math.max(c.stunT||0,2.2);}
     M.photoed=M.photoed||{};if(!M.photoed[c.kind]){M.photoed[c.kind]=true;M.photoBonus=(M.photoBonus||0)+500;const cr=CREATURES[c.kind];hostEvent(pid,{k:'toast',s:'📸 First photo of '+(cr?cr.n:c.kind)+' · +500 cr'});hostEvent(pid,{k:'photo',kind:c.kind});}}
   if(hits.length)hostEvent(pid,{k:'toast',s:'📸 '+hits.length+' in frame'});}
