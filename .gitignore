@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# flat exports from Blender scripts land here; the shipped models live in models/<folder>/
+/models/*.glb
+/.build_check.js
