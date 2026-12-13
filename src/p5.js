@@ -1,6 +1,6 @@
 /* ================= AVATARS (remote players) ================= */
 function applyCosmetics(root,cos){cos=cos||S.cos;const want=new Set();for(const cat in COS_MESH){const n=COS_MESH[cat][cos[cat]||0];if(n)want.add(n);}
-  root.traverse(m=>{const n=(m.name||'').replace(/_\d+$/,'');const isCos=/^(Hair|Face|Outfit|Helmet|Pack|Acc)_/.test(n);if(isCos)m.visible=want.has(n);if(!m.isMesh&&!m.isSkinnedMesh)return;
+  root.traverse(m=>{const n=(m.name||'').replace(/_\d+$/,'').replace(/\d{3}$/,'');const isCos=/^(Hair|Face|Outfit|Helmet|Pack|Acc)_/.test(n);if(isCos)m.visible=want.has(n);if(!m.isMesh&&!m.isSkinnedMesh)return;
     if(m.material&&m.material.name==='player_outfit'){m.material=m.material.clone();m.material.color.setHex(COS.color[cos.color||0]);}});}
 function mkLabel(text,color){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 30px Segoe UI, sans-serif';x.textAlign='center';x.fillStyle='rgba(0,0,0,0.5)';x.fillRect(0,8,256,48);x.fillStyle=color||'#fff';x.fillText(text,128,42);const t=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));s.scale.set(1.6,0.4,1);return s;}
 function createAvatar(id,info){if(G.avatars[id])return G.avatars[id];const r=Assets.rig('player');applyCosmetics(r.root,info.cos);enhanceRig(r.root,'player');G.scene.add(r.root);

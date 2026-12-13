@@ -135,6 +135,18 @@ function genMap(seed,loc,diff,opts){
       if(hit<0)continue;
       let cur=hit;while(prev.get(cur)>=0){const p=prev.get(cur);punch(lay,k,p%W,Math.floor(p/W),cur%W,Math.floor(cur/W));cur=p;}fixed=true;}
     if(!fixed)break;}
+  /* ---- 6c. a locked vault must be a dead end. If sealing every vault door cuts off another room or a stair end, the vault in the way stops being one ---- */
+  for(let pass=0;pass<8;pass++){const locked=map.doors.filter(d=>d.locked&&d.cells&&!d.blast);if(!locked.length)break;const added=[];
+    for(const d of locked){const lay=map.layers[d.k];const key=edgeKey(d.cells[0][0],d.cells[0][1],d.cells[1][0],d.cells[1][1]);if(!lay.blocked.has(key)){lay.blocked.add(key);added.push([lay,key]);}}
+    const reach=reachFrom(map,0,map.spawn.x,map.spawn.z);for(const a of added)a[0].blocked.delete(a[1]);
+    const isV=(lay,c)=>{const r=lay.room[idx(c[0],c[1])];return r>=0&&lay.rooms[r]&&lay.rooms[r].type==='vault'?lay.rooms[r]:null;};
+    let cut=false;for(let k=0;k<L&&!cut;k++){const lay=map.layers[k];for(const r of lay.rooms)if(r.type!=='vault'&&!reach.has(k*W*H+idx(r.x,r.z))){cut=true;break;}for(const e of lay.ends)if(inb(e[0],e[1])&&!reach.has(k*W*H+idx(e[0],e[1]))){cut=true;break;}}
+    if(!cut)break;
+    const seen=new Map();for(const d of locked){const lay=map.layers[d.k];for(let i=0;i<2;i++){const v=isV(lay,d.cells[i]);if(!v)continue;const out=d.cells[1-i];const st=seen.get(v)||{in:0,out:0,ends:0};if(reach.has(d.k*W*H+idx(out[0],out[1])))st.in++;else st.out++;seen.set(v,st);}}
+    let demoted=0;const demote=v=>{v.type='storage';demoted++;for(const d of locked){const lay=map.layers[d.k];if(isV(lay,d.cells[0])===null&&isV(lay,d.cells[1])===null){d.locked=false;d.red=false;}}};
+    for(const [v,st] of seen)if(st.in&&st.out)demote(v);
+    if(!demoted)for(const [v] of seen)demote(v);   /* a stair end inside the vault itself, or a chain: open them all rather than strand anyone */
+    if(!demoted)break;}
   /* ---- 7. vents, lights, props, loot, docs ---- */
   _darkLoc=!!loc.dark;
   const lootMult=(diff.mult||1)*(loc.loot||1);
@@ -159,7 +171,8 @@ function genMap(seed,loc,diff,opts){
   const hatchRoom=pick(map.layers[0].rooms,rng);map.hatch={x:hatchRoom.cx-1.5,z:hatchRoom.cz-1,k:0,found:false};
   map.deepRoom=pick(deepRooms,rng);
   /* ---- final physical check: every room must be walkable-to from the yard; otherwise regenerate deterministically ---- */
-  {const reach=reachFrom(map,0,map.spawn.x,map.spawn.z);let un=0;for(let k=0;k<L;k++)for(const r of map.layers[k].rooms){if(!reach.has(k*W*H+idx(r.x,r.z)))un++;}
+  {const reach=reachFrom(map,0,map.spawn.x,map.spawn.z);let un=0;for(let k=0;k<L;k++){for(const r of map.layers[k].rooms){if(!reach.has(k*W*H+idx(r.x,r.z)))un++;}for(const e of map.layers[k].ends){if(inb(e[0],e[1])&&!reach.has(k*W*H+idx(e[0],e[1])))un++;}}
+    for(const st of map.stairs){const ux=st.x-st.dx,uz=st.z-st.dz,lx=st.x+st.dx*3,lz=st.z+st.dz*3;st.dead=!inb(ux,uz)||!inb(lx,lz)||!reach.has(st.k*W*H+idx(ux,uz))||!reach.has((st.k+1)*W*H+idx(lx,lz));}
     if(un&&(opts.retry||0)<8)return genMap(seed+7919,loc,diff,Object.assign({},opts,{retry:(opts.retry||0)+1}));map.regen=opts.retry||0;}
   for(let i=0;i<4;i++){const a=i/4*TAU+rng();const it=rollItem(rng,1,true,lootMult*1.3);map.items.push({tpl:it.tpl,value:it.value,x:map.deepRoom.cx+Math.sin(a)*2.3,z:map.deepRoom.cz+Math.cos(a)*2.3,k:map.deepRoom.k,id:'nest'+i,room:map.deepRoom.id,rot:rng()*TAU});}
   levelDesignPass(map);

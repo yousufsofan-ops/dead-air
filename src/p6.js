@@ -180,30 +180,34 @@ function voiceSupported(){return !!(navigator.mediaDevices&&navigator.mediaDevic
 function analyserFor(node){const c=Aud.ctx;const an=c.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=0.5;node.connect(an);an._buf=new Uint8Array(an.frequencyBinCount);return an;}
 function anLevel(an){if(!an)return 0;an.getByteFrequencyData(an._buf);let s=0;for(let i=2;i<28;i++)s+=an._buf[i];return s/(26*255);}
 async function voiceStart(){if(VOICE.on)return;if(!voiceSupported()){VOICE.err=window.isSecureContext===false?'Voice needs https:// or localhost.':'No microphone access in this browser.';renderCrew();return;}
-  try{VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});}catch(e){VOICE.err=(e&&e.name==='NotAllowedError')?'Microphone blocked — allow it in the address bar.':'No microphone found.';renderCrew();return;}
-  VOICE.on=true;VOICE.muted=false;VOICE.err='';const c=Aud.init();VOICE.src=c.createMediaStreamSource(VOICE.stream);VOICE.an=analyserFor(VOICE.src);captureFrom(VOICE.src,'me');
+  try{VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});}catch(e){const nm=e&&e.name;VOICE.err=nm==='NotAllowedError'?'Microphone blocked. Click the lock/mic icon in the address bar and allow it.':nm==='NotFoundError'?'No microphone found. Plug one in or pick one in Windows sound settings.':nm==='NotReadableError'?'Microphone is busy or blocked by Windows privacy settings (Settings > Privacy > Microphone).':'Could not open the microphone ('+(nm||'error')+').';toast('🎙 '+VOICE.err,'big');renderCrew();updateMicHud();return;}
+  VOICE.on=true;VOICE.muted=false;VOICE.err='';const c=Aud.init();VOICE.src=c.createMediaStreamSource(VOICE.stream);VOICE.an=analyserFor(VOICE.src);voiceOut();VOICE.src.connect(VOICE.txG);captureFrom(VOICE.src,'me');
   setTx(false);callEveryone();toast('🎙 Voice on · '+(S.set.voiceMode==='ptt'?'hold V to talk':'voice-activated')+' · R = radio');renderCrew();updateMicHud();}
-function voiceStop(){if(VOICE.stream)VOICE.stream.getTracks().forEach(t=>t.stop());for(const k in VOICE.calls){try{VOICE.calls[k].close();}catch(e){}}for(const k in VOICE.remotes)voiceDropPeer(k);VOICE.calls={};VOICE.remotes={};VOICE.stream=null;VOICE.on=false;VOICE.an=null;VOICE.src=null;updateMicHud();}
+function voiceStop(){if(VOICE.stream)VOICE.stream.getTracks().forEach(t=>t.stop());for(const k in VOICE.calls){try{VOICE.calls[k].close();}catch(e){}}for(const k in VOICE.remotes)voiceDropPeer(k);VOICE.calls={};VOICE.remotes={};if(VOICE.src){try{VOICE.src.disconnect();}catch(e){}}if(VOICE.txG)VOICE.txG.gain.value=0;VOICE.stream=null;VOICE.on=false;VOICE.an=null;VOICE.src=null;VOICE.lvl=0;micMeter();updateMicHud();}
 function voiceMute(){if(!VOICE.on){voiceStart();return;}VOICE.muted=!VOICE.muted;updateMicHud();toast(VOICE.muted?'🔇 Muted':'🎙 Unmuted');}
-function setTx(on){if(!VOICE.stream)return;const en=on&&!VOICE.muted;VOICE.stream.getAudioTracks().forEach(t=>{if(t.enabled!==en)t.enabled=en;});}
-function voiceDropPeer(pk){const r=VOICE.remotes[pk];if(!r)return;try{r.el.pause();r.el.srcObject=null;r.el.remove();r.src.disconnect();}catch(e){}delete VOICE.remotes[pk];if(VOICE.calls[pk]){try{VOICE.calls[pk].close();}catch(e){}delete VOICE.calls[pk];}}
-function attachRemote(pk,stream){voiceDropPeer(pk);const c=Aud.init();
+/* outgoing voice: mic -> gate gain -> ONE stream that every call sends. The gate is the gain, never the mic track, so the level meter (and voice activation) always hears the raw mic. The stream exists before the mic does, so a player who enables voice late is heard over the calls already open. */
+function voiceOut(){const c=Aud.init();if(!VOICE.out){VOICE.out=c.createMediaStreamDestination();VOICE.txG=c.createGain();VOICE.txG.gain.value=0;VOICE.txG.connect(VOICE.out);}return VOICE.out.stream;}
+function setTx(on){if(!VOICE.txG)return;const en=!!(on&&VOICE.on&&!VOICE.muted);if(VOICE.txOn===en)return;VOICE.txOn=en;const g=VOICE.txG.gain,t=Aud.ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(en?1:0,t,0.012);}
+function micMeter(){const w=VOICE.on&&!VOICE.muted?Math.round(Math.min(1,VOICE.lvl*4)*96):0;if(w===VOICE._mw)return;VOICE._mw=w;const sh=w?'inset '+w+'px 0 0 rgba(125,220,125,.3)':'';for(const id of ['micI','hubMic']){const el=$(id);if(el)el.style.boxShadow=sh;}}
+function voiceDropAudio(pk){const r=VOICE.remotes[pk];if(!r)return;try{r.el.pause();r.el.srcObject=null;r.el.remove();r.src.disconnect();}catch(e){}delete VOICE.remotes[pk];}
+function voiceDropPeer(pk){voiceDropAudio(pk);if(VOICE.calls[pk]){try{VOICE.calls[pk].close();}catch(e){}delete VOICE.calls[pk];}}
+function attachRemote(pk,stream){voiceDropAudio(pk);const c=Aud.init();
   const el=document.createElement('audio');el.autoplay=true;el.muted=true;el.srcObject=stream;document.body.appendChild(el);const p=el.play();if(p&&p.catch)p.catch(()=>{});
   const src=c.createMediaStreamSource(stream);
   /* proximity chain */const gP=c.createGain();gP.gain.value=0;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=20000;const pan=Aud.pan(0,0,0);src.connect(gP);gP.connect(lp);lp.connect(pan);pan.connect(Aud.voiceBus);
   /* radio chain */const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=0.9;const ws=c.createWaveShaper();const curve=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;curve[i]=Math.tanh(x*3.2)*0.85;}ws.curve=curve;const gR=c.createGain();gR.gain.value=0;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=350;src.connect(bp);bp.connect(ws);ws.connect(hp);hp.connect(gR);gR.connect(Aud.voiceBus);
   const an=analyserFor(src);captureFrom(src,pk);
   VOICE.remotes[pk]={el,src,gP,lp,pan,gR,an,lvl:0};}
-function callPeer(pk){if(!VOICE.on||!MP.peer||!pk||pk===MP.peer.id)return;if(VOICE.calls[pk])return;try{const call=MP.peer.call(pk,VOICE.stream);if(!call)return;VOICE.calls[pk]=call;call.on('stream',s=>attachRemote(pk,s));call.on('close',()=>{delete VOICE.calls[pk];});call.on('error',()=>{});}catch(e){}}
+function callPeer(pk){if(!VOICE.on||!MP.peer||!pk||pk===MP.peer.id)return;if(VOICE.calls[pk])return;try{const call=MP.peer.call(pk,voiceOut());if(!call)return;VOICE.calls[pk]=call;call.on('stream',s=>attachRemote(pk,s));call.on('close',()=>{if(VOICE.calls[pk]===call)delete VOICE.calls[pk];});call.on('error',()=>{});}catch(e){}}
 function callEveryone(){for(const id in MP.peerIds)callPeer(MP.peerIds[id]);}
-function hookCalls(peer){peer.on('call',call=>{try{call.answer(VOICE.stream||undefined);VOICE.calls[call.peer]=call;call.on('stream',s=>attachRemote(call.peer,s));call.on('close',()=>{delete VOICE.calls[call.peer];});call.on('error',()=>{});}catch(e){}});}
+function hookCalls(peer){peer.on('call',call=>{try{call.answer(voiceOut());VOICE.calls[call.peer]=call;call.on('stream',s=>attachRemote(call.peer,s));call.on('close',()=>{if(VOICE.calls[call.peer]===call)delete VOICE.calls[call.peer];});call.on('error',()=>{});}catch(e){}});}
 /* per-frame voice routing */
 let voiceT=0;
-function voiceLobbyTick(dt){if(!VOICE.on)return;VOICE.lvl=VOICE.muted?0:anLevel(VOICE.an);P.micLvl=VOICE.lvl;
+function voiceLobbyTick(dt){if(!VOICE.on)return;VOICE.lvl=VOICE.muted?0:anLevel(VOICE.an);P.micLvl=VOICE.lvl;micMeter();
   /* lobby: open mic (voice-activated) for everyone, V also works */if(VOICE.lvl>S.set.micSens)VOICE.vaHold=0.45;else VOICE.vaHold=(VOICE.vaHold||0)-dt;const tx=VOICE.vaHold>0||!!VOICE.pttHeld;setTx(tx);P.talk=tx&&!VOICE.muted;
   for(const pk in VOICE.remotes){const r=VOICE.remotes[pk];r.lvl=anLevel(r.an);r.gP.gain.value=1;r.lp.frequency.value=20000;r.gR.gain.value=0;}}
 function voiceTick(dt){if(!VOICE.on)return;const now=performance.now();
-  /* local TX gating */VOICE.lvl=VOICE.muted?0:anLevel(VOICE.an);P.micLvl=VOICE.lvl;
+  /* local TX gating */VOICE.lvl=VOICE.muted?0:anLevel(VOICE.an);P.micLvl=VOICE.lvl;micMeter();
   let tx=false;if(S.set.voiceMode==='ptt')tx=VOICE.pttHeld;else{if(VOICE.lvl>S.set.micSens)VOICE.vaHold=0.45;else VOICE.vaHold-=dt;tx=VOICE.vaHold>0;}
   if(P.radio.on&&P.radio.batt>0)tx=true;
   setTx(tx);P.talk=tx&&!VOICE.muted&&!P.radio.on;

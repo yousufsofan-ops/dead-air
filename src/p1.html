@@ -123,6 +123,9 @@ body.touch #hudHints{display:none}
 #crCard{position:fixed;left:50%;top:120px;transform:translateX(-50%);width:min(560px,90vw);background:rgba(20,8,8,.92);border:1px solid #e04040;border-radius:6px;padding:12px 18px;z-index:44;display:none;pointer-events:none;text-align:left}
 #crCard b{font-size:18px;letter-spacing:.1em;color:#ffb0b0}#crCard .d{font-size:13px;color:#ffd9d9;margin-top:4px}#crCard .t{font-size:10px;letter-spacing:.2em;color:#e04040}
 #lockHint{position:fixed;left:50%;top:36%;transform:translateX(-50%);padding:14px 28px;background:rgba(0,0,0,.72);border:1px solid var(--amber);color:var(--amber);letter-spacing:.2em;font-size:16px;z-index:4;display:none;pointer-events:none;text-align:center;border-radius:4px}
+#guide{display:none;margin:6px 0 4px;padding:6px 0 0;border-top:1px solid rgba(255,210,122,.35);font-size:12.5px;line-height:1.45;color:#eee}
+#guide b{color:#ffd27a;letter-spacing:.05em}
+#guide i{display:block;font-style:normal;font-size:11px;color:var(--dim);margin-top:2px}
 #compass{position:absolute;left:50%;top:58px;transform:translateX(-50%);font-size:11px;letter-spacing:.15em;color:var(--dim);background:rgba(0,0,0,.35);padding:2px 10px;border-radius:4px;white-space:nowrap}
 #compass b{display:inline-block;color:var(--amber);transition:transform .15s}
 .tm{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.45);padding:5px 8px;margin-bottom:4px;border-radius:4px;font-size:12px;border-left:2px solid #445}
@@ -263,7 +266,7 @@ body.touch #hudHints{display:none}
   <div id="xh"></div>
   <div id="prompt" style="display:none"></div>
   <div id="hint"></div>
-  <div id="objv"><div class="t">OBJECTIVE</div><div id="objMain">—</div><div id="objHint" class="dim" style="font-size:11px;margin:2px 0 4px;color:#ffd27a"></div><div class="opt" id="objOpt"></div></div>
+  <div id="objv"><div class="t">OBJECTIVE</div><div id="objMain">—</div><div id="objHint" class="dim" style="font-size:11px;margin:2px 0 4px;color:#ffd27a"></div><div id="guide"></div><div class="opt" id="objOpt"></div></div>
   <div id="stage"><span id="stageN">STAGE 1</span><b id="stageT">EXPLORATION</b></div>
   <div id="compass"><b id="cArrow">➤</b> <span id="cTxt"></span></div>
   <div id="sysMsg"></div>
