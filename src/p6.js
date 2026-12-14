@@ -9,7 +9,7 @@ function sendHost(m){if(MP.hostConn)try{MP.hostConn.send(m);}catch(e){}}
 function sendAct(a){if(!MP.on||MP.host)return;a.t='act';sendHost(a);}
 function mpHostStart(){if(MP.on||MP.busy)return;if(!window.Peer){MP.err='Multiplayer library did not load.';renderCrew();return;}MP.busy=true;MP.err='';MP.status='Opening room…';renderCrew();
   const code=mkCode();const peer=new Peer('deadair-'+code,PEER_OPT);MP.peer=peer;hookCalls(peer);
-  peer.on('open',()=>{MP.busy=false;MP.on=true;MP.host=true;MP.code=code;MP.myId=0;P.id=0;MP.players={0:{name:MP.name,cos:sanitizedCos(),ready:false,up:S.up,pr:S.prestige||0,bd:S.ending?1:0}};MP.peerIds={0:'deadair-'+code};MP.status='';Aud.ui('ok');toast('📡 Room open · code '+code);renderCrew();updateRoomPill();if(S.set.voiceAuto&&!VOICE.on)setTimeout(voiceStart,400);});
+  peer.on('open',()=>{MP.busy=false;MP.on=true;MP.host=true;MP.code=code;MP.myId=0;P.id=0;MP.players={0:{name:MP.name,cos:sanitizedCos(),ready:false,up:S.up,pr:S.prestige||0,bd:S.ending?1:0}};MP.peerIds={0:'deadair-'+code};MP.status='';Aud.ui('ok');toast('Room open · code '+code);renderCrew();updateRoomPill();if(S.set.voiceAuto&&!VOICE.on)setTimeout(voiceStart,400);});
   peer.on('connection',hostAcceptConn);peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
   peer.on('error',e=>{MP.busy=false;MP.err=(e&&e.type==='unavailable-id')?'Code collision — try again.':'Could not open room ('+((e&&e.type)||'error')+').';try{peer.destroy();}catch(x){}MP.peer=null;MP.status='';renderCrew();});}
 function hostAcceptConn(conn){const inPlay=MP.lobby.started&&G.state!=='hub';const live=MP.conns.length;if(live>=MAXP-1&&!inPlay){try{conn.on('open',()=>{conn.send({t:'full'});setTimeout(()=>conn.close(),300);});}catch(e){}return;}
@@ -19,23 +19,23 @@ function hostAcceptConn(conn){const inPlay=MP.lobby.started&&G.state!=='hub';con
   conn.on('close',()=>hostConnClosed(conn));
   conn.on('error',()=>{});}
 function hostConnClosed(conn){MP.conns=MP.conns.filter(c=>c!==conn);const id=conn._pid;if(conn._prov||!MP.players[id])return;const nm=(MP.players[id]||{}).name||('P'+id);
-  if(G.state==='play'&&!MP.players[id].gone){MP.players[id].gone=true;MP.dropped[id]=G.t;const a=G.avatars[id];if(a)a.gone=true;voiceDropPeer(MP.peerIds[id]);bcast({t:'roster',p:MP.players,ids:MP.peerIds});toast('📡 '+nm+' lost connection — holding their spot for 60 s');renderCrew();updateRoomPill();return;}
+  if(G.state==='play'&&!MP.players[id].gone){MP.players[id].gone=true;MP.dropped[id]=G.t;const a=G.avatars[id];if(a)a.gone=true;voiceDropPeer(MP.peerIds[id]);bcast({t:'roster',p:MP.players,ids:MP.peerIds});toast(''+nm+' lost connection — holding their spot for 60 s');renderCrew();updateRoomPill();return;}
   hostFinalizeDrop(id);}
-function hostFinalizeDrop(id){const nm=(MP.players[id]||{}).name||('P'+id);const pk=MP.peerIds[id];voiceDropPeer(pk);removeAvatar(id);delete MP.players[id];delete MP.peerIds[id];delete MP.lobby.ready[id];delete MP.dropped[id];bcast({t:'roster',p:MP.players,ids:MP.peerIds});toast('👋 '+nm+' left');renderCrew();updateRoomPill();if(G.state==='play')hostDropInventory(id);}
+function hostFinalizeDrop(id){const nm=(MP.players[id]||{}).name||('P'+id);const pk=MP.peerIds[id];voiceDropPeer(pk);removeAvatar(id);delete MP.players[id];delete MP.peerIds[id];delete MP.lobby.ready[id];delete MP.dropped[id];bcast({t:'roster',p:MP.players,ids:MP.peerIds});toast(''+nm+' left');renderCrew();updateRoomPill();if(G.state==='play')hostDropInventory(id);}
 function connectHost(peerId,rejoinId){const conn=MP.peer.connect(peerId,{reliable:true});let opened=false;
   conn.on('open',()=>{opened=true;MP.hostConn=conn;MP.connecting=0;conn.send({t:'hi',n:MP.name,cos:sanitizedCos(),up:S.up,pk:MP.peer.id,rejoin:rejoinId,pr:S.prestige||0,bd:S.ending?1:0});});
   conn.on('data',clientMsg);conn.on('close',()=>{if(MP.hostConn===conn)hostLost();});conn.on('error',()=>{});return conn;}
-function hostLost(){if(!MP.on||MP.host)return;if(G.state!=='play'){toast('❌ Host closed the room');mpLeave(true);return;}if(MP.netLost)return;MP.netLost={t:G.t,phase:'reconnect',last:-9,target:null};sysMsg('📡 Connection to the host lost — reconnecting…','err',999);}
+function hostLost(){if(!MP.on||MP.host)return;if(G.state!=='play'){toast('Host closed the room');mpLeave(true);return;}if(MP.netLost)return;MP.netLost={t:G.t,phase:'reconnect',last:-9,target:null};sysMsg('Connection to the host lost — reconnecting…','err',999);}
 function netRecoverTick(){const L=MP.netLost;if(!L||MP.host)return;const el=G.t-L.t;
-  if(L.phase==='reconnect'){if(el>8){L.phase='migrate';const ids=Object.keys(MP.players).map(Number).filter(i=>i!==MP.hostId&&!(MP.players[i]||{}).gone).sort((a,b)=>a-b);const cand=ids[0];L.cand=cand;if(cand===undefined||cand===P.id){becomeHost();return;}sysMsg('📡 Host is gone — '+nameOf(cand)+' is taking over. Reconnecting…','err',999);}
-    else if(G.t-L.last>2.5){L.last=G.t;sysMsg('📡 Connection to the host lost — reconnecting ('+Math.ceil(8-el)+' s)…','err',999);tryConnect(MP.peerIds[MP.hostId]||('deadair-'+MP.code),P.id);}return;}
-  if(L.phase==='migrate'){if(el>70){sysMsg('❌ Could not recover the session.','err',6);MP.netLost=null;mpLeave();return;}if(G.t-L.last>2.5){L.last=G.t;tryConnect('deadair-'+MP.code+'-m'+L.cand,P.id);}}}
+  if(L.phase==='reconnect'){if(el>8){L.phase='migrate';const ids=Object.keys(MP.players).map(Number).filter(i=>i!==MP.hostId&&!(MP.players[i]||{}).gone).sort((a,b)=>a-b);const cand=ids[0];L.cand=cand;if(cand===undefined||cand===P.id){becomeHost();return;}sysMsg('Host is gone — '+nameOf(cand)+' is taking over. Reconnecting…','err',999);}
+    else if(G.t-L.last>2.5){L.last=G.t;sysMsg('Connection to the host lost — reconnecting ('+Math.ceil(8-el)+' s)…','err',999);tryConnect(MP.peerIds[MP.hostId]||('deadair-'+MP.code),P.id);}return;}
+  if(L.phase==='migrate'){if(el>70){sysMsg('Could not recover the session.','err',6);MP.netLost=null;mpLeave();return;}if(G.t-L.last>2.5){L.last=G.t;tryConnect('deadair-'+MP.code+'-m'+L.cand,P.id);}}}
 function tryConnect(peerId,rejoinId){if(!MP.peer)return;try{if(MP.peer.disconnected&&!MP.peer.destroyed){MP.peer.reconnect();return;}}catch(e){}try{connectHost(peerId,rejoinId);}catch(e){}}
 function becomeHost(){const L=MP.netLost;MP.netLost=null;const oldHost=MP.hostId;MP.host=true;MP.hostId=P.id;MP.hostConn=null;MP.conns=[];MP.snapT=0;MP.dropped={};MP.nextId=Math.max(P.id,...Object.keys(MP.players).map(Number).filter(n=>isFinite(n)))+1;
   removeAvatar(oldHost);for(const o of G.objs){if(o.held===oldHost){o.held=null;o.mesh.visible=true;o.sleep=false;}o.holders=o.holders.filter(h=>h!==oldHost);o.net=null;}delete MP.players[oldHost];delete MP.peerIds[oldHost];
   for(const c of G.creatures){c.net=null;c.path=null;}for(const id in MP.players){if(+id!==P.id){MP.players[id].gone=true;MP.dropped[id]=G.t;const a=G.avatars[id];if(a)a.gone=true;}}
   const old=MP.peer;const mp=new Peer('deadair-'+MP.code+'-m'+P.id,PEER_OPT);MP.peer=mp;hookCalls(mp);
-  mp.on('open',()=>{MP.peerIds[P.id]=mp.id;sysMsg('📡 You are now the host. Waiting for the others to reconnect…','warn',8);toast('📡 You are now the host');updateRoomPill();renderCrew&&renderCrew();setTimeout(claimRoomId,4000);setTimeout(()=>{try{old.destroy();}catch(e){}},6000);});
+  mp.on('open',()=>{MP.peerIds[P.id]=mp.id;sysMsg('You are now the host. Waiting for the others to reconnect…','warn',8);toast('You are now the host');updateRoomPill();renderCrew&&renderCrew();setTimeout(claimRoomId,4000);setTimeout(()=>{try{old.destroy();}catch(e){}},6000);});
   mp.on('connection',hostAcceptConn);mp.on('disconnected',()=>{try{mp.reconnect();}catch(e){}});mp.on('error',e=>{if(e&&e.type==='unavailable-id')setTimeout(becomeHost,3000);});}
 function claimRoomId(){if(!MP.on||!MP.host||MP.peerAlt)return;try{const p2=new Peer('deadair-'+MP.code,PEER_OPT);p2.on('open',()=>{MP.peerAlt=p2;hookCalls(p2);p2.on('connection',hostAcceptConn);p2.on('disconnected',()=>{try{p2.reconnect();}catch(e){}});});p2.on('error',e=>{try{p2.destroy();}catch(x){}if(MP.on&&MP.host)setTimeout(claimRoomId,15000);});}catch(e){}}
 function mpJoin(code){if(MP.on||MP.busy)return;code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);if(code.length!==4){MP.err='Enter the 4-character room code.';renderCrew();return;}if(!window.Peer){MP.err='Multiplayer library did not load.';renderCrew();return;}
@@ -53,9 +53,9 @@ function updateRoomPill(){if(typeof renderHubCrew==='function'){renderHubCrew();
 function hostMsg(id,d,conn){if(!d||!d.t)return;
   switch(d.t){
     case 'hi':{conn._prov=false;const rj=d.rejoin;const taken=rj!==undefined&&MP.conns.some(c=>c!==conn&&c._pid===rj);
-      if(rj!==undefined&&MP.players[rj]&&!taken){id=rj;conn._pid=id;MP.players[id].gone=false;delete MP.dropped[id];MP.peerIds[id]=d.pk;const a=G.avatars[id];if(a)a.gone=false;conn.send({t:'welcome',id,p:MP.players,ids:MP.peerIds,lobby:MP.lobby,state:G.state,rejoin:true,hostId:P.id});bcast({t:'roster',p:MP.players,ids:MP.peerIds},conn);toast('📡 '+MP.players[id].name+' reconnected');renderCrew();updateRoomPill();if(VOICE.on)callPeer(d.pk);break;}
+      if(rj!==undefined&&MP.players[rj]&&!taken){id=rj;conn._pid=id;MP.players[id].gone=false;delete MP.dropped[id];MP.peerIds[id]=d.pk;const a=G.avatars[id];if(a)a.gone=false;conn.send({t:'welcome',id,p:MP.players,ids:MP.peerIds,lobby:MP.lobby,state:G.state,rejoin:true,hostId:P.id});bcast({t:'roster',p:MP.players,ids:MP.peerIds},conn);toast(''+MP.players[id].name+' reconnected');renderCrew();updateRoomPill();if(VOICE.on)callPeer(d.pk);break;}
       if(G.state==='play'&&!MP.lobby.lateOk&&Object.keys(MP.players).length>=MAXP){conn.send({t:'full'});setTimeout(()=>{try{conn.close();}catch(e){}},300);break;}
-      MP.players[id]={name:(d.n||'P'+id).slice(0,16),cos:d.cos||{},ready:false,up:d.up||{},pr:d.pr||0,bd:d.bd||0};MP.peerIds[id]=d.pk;conn.send({t:'welcome',id,p:MP.players,ids:MP.peerIds,lobby:MP.lobby,state:G.state,hostId:P.id});bcast({t:'roster',p:MP.players,ids:MP.peerIds},conn);toast('👋 '+MP.players[id].name+' joined');renderCrew();updateRoomPill();if(VOICE.on)callPeer(d.pk);
+      MP.players[id]={name:(d.n||'P'+id).slice(0,16),cos:d.cos||{},ready:false,up:d.up||{},pr:d.pr||0,bd:d.bd||0};MP.peerIds[id]=d.pk;conn.send({t:'welcome',id,p:MP.players,ids:MP.peerIds,lobby:MP.lobby,state:G.state,hostId:P.id});bcast({t:'roster',p:MP.players,ids:MP.peerIds},conn);toast(''+MP.players[id].name+' joined');renderCrew();updateRoomPill();if(VOICE.on)callPeer(d.pk);
       if(G.state==='play'){/* late join: send mission */conn.send({t:'start',seed:G.mission.seed,contract:G.mission.contract,late:true,stage:G.stage,time:G.mission.time});}break;}
     case 'ready':MP.lobby.ready[id]=!!d.v;bcast({t:'lobby',l:MP.lobby});renderCrew();if(typeof renderHubCrew==='function')renderHubCrew();break;
     case 'chat':{const m={t:'chat',n:nameOf(id),s:String(d.s||'').slice(0,120)};bcast(m);chatLine(m.n,m.s);break;}
@@ -66,7 +66,7 @@ function hostMsg(id,d,conn){if(!d||!d.t)return;
 function hostAct(id,a){const av=G.avatars[id];
   switch(a.k){
     case 'floorbreak':breakFloor(a.l,a.cx,a.cz,true);bcast({t:'ev',k:'floorbreak',l:a.l,cx:a.cx,cz:a.cz});break;case 'photo':photoStun(id,a);break;case 'vend':{const o=G.objById[a.id];if(o&&o.held===null){removeObj(o);bcast({t:'ev',k:'rmobj',id:o.id});}break;}
-case 'hide':hostNoteHide(id,20,true);break;case 'gasp':hostNoteHide(id,10,false);break;case 'horn':{const m=G.map;const p=new THREE.Vector3(m.van.x,1.3,m.van.z-3);Aud.tone(196,1.1,'sawtooth',0.55,p,{lp:900});Aud.tone(247,1.1,'sawtooth',0.4,p,{lp:900});emitNoiseHost(p.x,p.y,p.z,0,1.0,'horn',id);for(const c of G.creatures){if(c.k===0&&CR_CFG[c.kind]&&CR_CFG[c.kind].hear){c.lastHeard={x:p.x,z:p.z,k:0,t:G.t,loud:1,kind:'horn'};if(c.state==='chase'||c.state==='hunt'){c.state='investigate';c.target=null;}}}bcast({t:'toast',s:'📯 Someone sounded the horn. Everything is going to the van.'});break;}
+case 'hide':hostNoteHide(id,20,true);break;case 'gasp':hostNoteHide(id,10,false);break;case 'horn':{const m=G.map;const p=new THREE.Vector3(m.van.x,1.3,m.van.z-3);Aud.tone(196,1.1,'sawtooth',0.55,p,{lp:900});Aud.tone(247,1.1,'sawtooth',0.4,p,{lp:900});emitNoiseHost(p.x,p.y,p.z,0,1.0,'horn',id);for(const c of G.creatures){if(c.k===0&&CR_CFG[c.kind]&&CR_CFG[c.kind].hear){c.lastHeard={x:p.x,z:p.z,k:0,t:G.t,loud:1,kind:'horn'};if(c.state==='chase'||c.state==='hunt'){c.state='investigate';c.target=null;}}}bcast({t:'toast',s:'Someone sounded the horn. Everything is going to the van.'});break;}
 case 'grab':{const o=G.objById[a.id];if(!o||o.carrier||o.held!==null&&o.held!==id)return;o.held=id;o.lastHolder=id;o.sleep=false;o.mesh.visible=!a.pocket;if(av)av.hold=a.pocket?av.hold:o.id;bcast({t:'ev',k:'held',id:o.id,pid:id,pocket:!!a.pocket});if(o.special==='tag')objectiveProgress('researcher');break;}
     case 'grab2':{const o=G.objById[a.id];if(!o)return;if(o.holders.indexOf(id)<0)o.holders.push(id);o.sleep=false;bcast({t:'ev',k:'holders',id:o.id,h:o.holders});break;}
     case 'drop':{const o=G.objById[a.id];if(!o)return;o.held=null;o.holders=o.holders.filter(h=>h!==id);o.sleep=false;o.p.set(a.p[0],a.p[1],a.p[2]);o.v.set(a.v[0],a.v[1],a.v[2]);if(a.spin)o.spin=a.spin;o.mesh.visible=true;o.k=av?av.k:o.k;bcast({t:'ev',k:'held',id:o.id,pid:null,p:a.p,v:a.v,spin:a.spin||0},null);break;}
@@ -97,13 +97,13 @@ case 'grab':{const o=G.objById[a.id];if(!o||o.carrier||o.held!==null&&o.held!==i
   }}
 function emitNoiseHost(x,y,z,k,loud,kind,pid){NOISES.push({x,y,z,k,loud,kind,t:G.t,pid});}
 function hostDropInventory(pid){for(const o of G.objs){if(o.held===pid){o.held=null;o.mesh.visible=true;o.sleep=false;const av=G.avatars[pid];if(av){o.p.copy(av.pos);o.p.y+=0.5;o.k=av.k;}bcast({t:'ev',k:'held',id:o.id,pid:null,p:[o.p.x,o.p.y,o.p.z],v:[0,0,0]});}o.holders=o.holders.filter(h=>h!==pid);}}
-function hostRevive(pid){if(pid===P.id){if(P.downed){P.downed=false;P.hp=35;$('downed').style.display='none';Aud.sting('revive');toast('🩹 You\'re up.');}return;}const av=G.avatars[pid];if(av){av.downed=false;av.hp=35;}sendTo(pid,{t:'ev',k:'revived'});bcast({t:'ev',k:'revivedOther',pid});G.mission.stats.revives++;}
+function hostRevive(pid){if(pid===P.id){if(P.downed){P.downed=false;P.hp=35;$('downed').style.display='none';Aud.sting('revive');toast('You\'re up.');}return;}const av=G.avatars[pid];if(av){av.downed=false;av.hp=35;}sendTo(pid,{t:'ev',k:'revived'});bcast({t:'ev',k:'revivedOther',pid});G.mission.stats.revives++;}
 function hostHeal(pid,amt){if(pid===P.id){P.hp=Math.min(100,P.hp+amt);updateVitals();return;}sendTo(pid,{t:'ev',k:'heal',amt});}
-function doPowerRemote(){const g=G.map.gen;g.on=true;if(G.map.exit.locked){G.map.exit.locked=false;G.map.exit.target=1;}for(const l of G.lights)if(!l.eaten){l.on=true;l.emerg=false;}objectiveProgress('power');toast('⚡ POWER RESTORED');Aud.alarm();}
+function doPowerRemote(){const g=G.map.gen;g.on=true;if(G.map.exit.locked){G.map.exit.locked=false;G.map.exit.target=1;}for(const l of G.lights)if(!l.eaten){l.on=true;l.emerg=false;}objectiveProgress('power');toast('POWER RESTORED');Aud.alarm();}
 /* ---- client message handling ---- */
 function clientMsg(d){if(!d||!d.t)return;
   switch(d.t){
-    case 'welcome':MP.myId=d.id;P.id=d.id;MP.players=d.p;MP.peerIds=d.ids;MP.lobby=d.lobby;MP.status='';MP.hostId=d.hostId||0;renderCrew();updateRoomPill();if(d.rejoin){MP.netLost=null;sysMsg('📡 Reconnected.','warn',4);}else{toast('✅ Joined room '+MP.code);if(S.set.voiceAuto&&!VOICE.on)setTimeout(voiceStart,400);}if(VOICE.on)callEveryone();break;
+    case 'welcome':MP.myId=d.id;P.id=d.id;MP.players=d.p;MP.peerIds=d.ids;MP.lobby=d.lobby;MP.status='';MP.hostId=d.hostId||0;renderCrew();updateRoomPill();if(d.rejoin){MP.netLost=null;sysMsg('Reconnected.','warn',4);}else{toast('Joined room '+MP.code);if(S.set.voiceAuto&&!VOICE.on)setTimeout(voiceStart,400);}if(VOICE.on)callEveryone();break;
     case 'roster':MP.players=d.p;MP.peerIds=d.ids;if(VOICE.on)callEveryone();renderCrew();updateRoomPill();break;
     case 'lobby':MP.lobby=d.l;renderCrew();break;
     case 'full':MP.err='Room is full or in progress.';mpLeave(true);renderCrew();break;
@@ -116,8 +116,8 @@ function clientMsg(d){if(!d||!d.t)return;
   }}
 function clientEvent(d){if(G.state!=='play'&&['spawn'].indexOf(d.k)<0)return;
   switch(d.k){
-    case 'held':{const o=G.objById[d.id];if(!o)return;if(d.pid===null||d.pid===undefined){o.held=null;o.holders=[];o.mesh.visible=true;o.sleep=false;if(d.p)o.p.set(d.p[0],d.p[1],d.p[2]);if(d.v)o.v.set(d.v[0],d.v[1],d.v[2]);if(d.spin)o.spin=d.spin;if(P.hands===o.id)P.hands=null;const i=P.pockets.indexOf(o.id);if(i>=0)P.pockets.splice(i,1);updateInv();}else{o.held=d.pid;o.lastHolder=d.pid;o.mesh.visible=!d.pocket;if(d.pid!==P.id&&(P.hands===o.id||P.pockets.indexOf(o.id)>=0)){/* stolen race: we lose it */P.hands=P.hands===o.id?null:P.hands;P.pockets=P.pockets.filter(x=>x!==o.id);updateInv();toast('🫳 '+nameOf(d.pid)+' grabbed that first.');}}break;}
-    case 'holders':{const o=G.objById[d.id];if(o){o.holders=d.h.slice();o.held=null;if(o.holders.length>=2&&o.holders.indexOf(P.id)>=0)toast('🫳 Both carrying — move together');}break;}
+    case 'held':{const o=G.objById[d.id];if(!o)return;if(d.pid===null||d.pid===undefined){o.held=null;o.holders=[];o.mesh.visible=true;o.sleep=false;if(d.p)o.p.set(d.p[0],d.p[1],d.p[2]);if(d.v)o.v.set(d.v[0],d.v[1],d.v[2]);if(d.spin)o.spin=d.spin;if(P.hands===o.id)P.hands=null;const i=P.pockets.indexOf(o.id);if(i>=0)P.pockets.splice(i,1);updateInv();}else{o.held=d.pid;o.lastHolder=d.pid;o.mesh.visible=!d.pocket;if(d.pid!==P.id&&(P.hands===o.id||P.pockets.indexOf(o.id)>=0)){/* stolen race: we lose it */P.hands=P.hands===o.id?null:P.hands;P.pockets=P.pockets.filter(x=>x!==o.id);updateInv();toast(''+nameOf(d.pid)+' grabbed that first.');}}break;}
+    case 'holders':{const o=G.objById[d.id];if(o){o.holders=d.h.slice();o.held=null;if(o.holders.length>=2&&o.holders.indexOf(P.id)>=0)toast('Both carrying — move together');}break;}
     case 'floorbreak':breakFloor(d.l,d.cx,d.cz,false);break;
     case 'rattle':{const dd=G.doors[d.id];if(dd){dd.rattle=d.t;Aud.rattle(new THREE.Vector3(dd.x,layerY(dd.k)+1,dd.z),d.t);}break;}
     case 'door':{const dd=G.doors[d.id];if(dd){dd.target=d.o;Aud.door(new THREE.Vector3(dd.x,layerY(dd.k)+1,dd.z),d.slam);if(d.slam)doorSlamFeel(dd);}break;}
@@ -127,14 +127,14 @@ function clientEvent(d){if(G.state!=='play'&&['spawn'].indexOf(d.k)<0)return;
     case 'power':doPowerRemote();break;
     case 'term':{const t=G.map.specials.terminal;if(t){t.done=true;spawnObj({kind:'item',tpl:17,value:1600,x:t.x,z:t.z-0.8,k:t.k,id:'drive_obj'});}break;}
     case 'beacon':{const t=G.map.specials.beacon;if(t){t.done=true;objectiveProgress('beacon');Aud.alarm();}break;}
-    case 'hatch':G.map.hatch.found=true;toast('🔧 Emergency hatch located (see map)');break;
+    case 'hatch':G.map.hatch.found=true;toast('Emergency hatch located (see map)');break;
     case 'damage':hurt(d.amt,d.src);break;
     case 'local':applyLocalEvent(d.ev);break;
-    case 'revived':if(P.downed){P.downed=false;P.hp=35;$('downed').style.display='none';Aud.sting('revive');toast('🩹 You\'re up.');}break;
-    case 'revivedOther':{const a=G.avatars[d.pid];if(a){a.downed=false;a.hp=35;}toast('🩹 '+nameOf(d.pid)+' is back up');break;}
-    case 'heal':P.hp=Math.min(100,P.hp+d.amt);updateVitals();toast('🩹 Someone patched you up');break;
-    case 'down':{const a=G.avatars[d.pid];if(a)a.downed=true;if(d.pid!==P.id)toast('🩸 '+nameOf(d.pid)+' is DOWN');break;}
-    case 'dead':{const a=G.avatars[d.pid];if(a){a.dead=true;a.downed=false;}if(d.pid!==P.id){toast('☠ '+nameOf(d.pid)+' died');spawnCorpse(d.pid,new THREE.Vector3(d.p[0],d.p[1],d.p[2]),d.k2);}break;}
+    case 'revived':if(P.downed){P.downed=false;P.hp=35;$('downed').style.display='none';Aud.sting('revive');toast('You\'re up.');}break;
+    case 'revivedOther':{const a=G.avatars[d.pid];if(a){a.downed=false;a.hp=35;}toast(''+nameOf(d.pid)+' is back up');break;}
+    case 'heal':P.hp=Math.min(100,P.hp+d.amt);updateVitals();toast('Someone patched you up');break;
+    case 'down':{const a=G.avatars[d.pid];if(a)a.downed=true;if(d.pid!==P.id)toast(''+nameOf(d.pid)+' is DOWN');break;}
+    case 'dead':{const a=G.avatars[d.pid];if(a){a.dead=true;a.downed=false;}if(d.pid!==P.id){toast(''+nameOf(d.pid)+' died');spawnCorpse(d.pid,new THREE.Vector3(d.p[0],d.p[1],d.p[2]),d.k2);}break;}
     case 'spawn':{if(G.creatures.some(c=>c.id===d.id))return;const c=spawnCreature(d.kind,d.p[0],d.p[2],d.l,{id:d.id,who:d.who});c.state=d.st;break;}
     case 'despawn':{const c=G.creatures.find(c=>c.id===d.id);if(c)removeCreature(c);break;}
     case 'stackrev':{const c=G.creatures.find(c=>c.id===d.id);if(c){c.state='reveal';c.rig.play('reveal',0.05,true);Aud.creature('stack',c.pos,1.5);}break;}
@@ -146,7 +146,7 @@ function clientEvent(d){if(G.state!=='play'&&['spawn'].indexOf(d.k)<0)return;
     case 'flare':{if(G.objById[d.id])return;const o=spawnObj({kind:'item',special:'flare',tpl:-1,x:d.p[0],z:d.p[2],y:d.p[1],k:d.k,id:d.id});o.v.set(d.v[0],d.v[1],d.v[2]);o.flare=G.t+45;G.flareObjs.push(o);break;}
     case 'event':applyEvent(d.id,d.d||{});break;
     case 'stage':setStage(d.s);break;
-    case 'objdone':G.mission.objective.done=true;updateObjHud();toast('✅ OBJECTIVE COMPLETE','big');break;
+    case 'objdone':G.mission.objective.done=true;updateObjHud();toast('OBJECTIVE COMPLETE','big');break;
     case 'ping':addPing(d.p,d.type,d.pid);break;
     case 'marker':addMarker(d.m);break;
     case 'depart':startDepartLocal(d.t);break;
@@ -180,11 +180,11 @@ function voiceSupported(){return !!(navigator.mediaDevices&&navigator.mediaDevic
 function analyserFor(node){const c=Aud.ctx;const an=c.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=0.5;node.connect(an);an._buf=new Uint8Array(an.frequencyBinCount);return an;}
 function anLevel(an){if(!an)return 0;an.getByteFrequencyData(an._buf);let s=0;for(let i=2;i<28;i++)s+=an._buf[i];return s/(26*255);}
 async function voiceStart(){if(VOICE.on)return;if(!voiceSupported()){VOICE.err=window.isSecureContext===false?'Voice needs https:// or localhost.':'No microphone access in this browser.';renderCrew();return;}
-  try{VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});}catch(e){const nm=e&&e.name;VOICE.err=nm==='NotAllowedError'?'Microphone blocked. Click the lock/mic icon in the address bar and allow it.':nm==='NotFoundError'?'No microphone found. Plug one in or pick one in Windows sound settings.':nm==='NotReadableError'?'Microphone is busy or blocked by Windows privacy settings (Settings > Privacy > Microphone).':'Could not open the microphone ('+(nm||'error')+').';toast('🎙 '+VOICE.err,'big');renderCrew();updateMicHud();return;}
+  try{VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});}catch(e){const nm=e&&e.name;VOICE.err=nm==='NotAllowedError'?'Microphone blocked. Click the lock/mic icon in the address bar and allow it.':nm==='NotFoundError'?'No microphone found. Plug one in or pick one in Windows sound settings.':nm==='NotReadableError'?'Microphone is busy or blocked by Windows privacy settings (Settings > Privacy > Microphone).':'Could not open the microphone ('+(nm||'error')+').';toast(''+VOICE.err,'big');renderCrew();updateMicHud();return;}
   VOICE.on=true;VOICE.muted=false;VOICE.err='';const c=Aud.init();VOICE.src=c.createMediaStreamSource(VOICE.stream);VOICE.an=analyserFor(VOICE.src);voiceOut();VOICE.src.connect(VOICE.txG);captureFrom(VOICE.src,'me');
-  setTx(false);callEveryone();toast('🎙 Voice on · '+(S.set.voiceMode==='ptt'?'hold V to talk':'voice-activated')+' · R = radio');renderCrew();updateMicHud();}
+  setTx(false);callEveryone();toast('Voice on · '+(S.set.voiceMode==='ptt'?'hold V to talk':'voice-activated')+' · R = radio');renderCrew();updateMicHud();}
 function voiceStop(){if(VOICE.stream)VOICE.stream.getTracks().forEach(t=>t.stop());for(const k in VOICE.calls){try{VOICE.calls[k].close();}catch(e){}}for(const k in VOICE.remotes)voiceDropPeer(k);VOICE.calls={};VOICE.remotes={};if(VOICE.src){try{VOICE.src.disconnect();}catch(e){}}if(VOICE.txG)VOICE.txG.gain.value=0;VOICE.stream=null;VOICE.on=false;VOICE.an=null;VOICE.src=null;VOICE.lvl=0;micMeter();updateMicHud();}
-function voiceMute(){if(!VOICE.on){voiceStart();return;}VOICE.muted=!VOICE.muted;updateMicHud();toast(VOICE.muted?'🔇 Muted':'🎙 Unmuted');}
+function voiceMute(){if(!VOICE.on){voiceStart();return;}VOICE.muted=!VOICE.muted;updateMicHud();toast(VOICE.muted?'Muted':'Unmuted');}
 /* outgoing voice: mic -> gate gain -> ONE stream that every call sends. The gate is the gain, never the mic track, so the level meter (and voice activation) always hears the raw mic. The stream exists before the mic does, so a player who enables voice late is heard over the calls already open. */
 function voiceOut(){const c=Aud.init();if(!VOICE.out){VOICE.out=c.createMediaStreamDestination();VOICE.txG=c.createGain();VOICE.txG.gain.value=0;VOICE.txG.connect(VOICE.out);}return VOICE.out.stream;}
 function setTx(on){if(!VOICE.txG)return;const en=!!(on&&VOICE.on&&!VOICE.muted);if(VOICE.txOn===en)return;VOICE.txOn=en;const g=VOICE.txG.gain,t=Aud.ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(en?1:0,t,0.012);}
@@ -229,7 +229,7 @@ function voiceTick(dt){if(!VOICE.on)return;const now=performance.now();
   updateMicHud();}
 function pan3(p,x,y,z){if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z;}else p.setPosition(x,y,z);}
 function radioBed(on){const c=Aud.ctx;if(!c)return;if(on&&!VOICE.static){const s=c.createBufferSource();s.buffer=Aud.noiseBuf;s.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=2500;f.Q.value=0.6;const g=c.createGain();g.gain.value=0.035*(G.stage>=6?2:1);s.connect(f);f.connect(g);g.connect(Aud.voiceBus);s.start();VOICE.static={s,g};}else if(!on&&VOICE.static){try{VOICE.static.s.stop();}catch(e){}VOICE.static=null;}}
-function updateMicHud(){const el=$('micI');if(!VOICE.on){el.textContent=MP.on?'🎙 OFF · N / click to enable':'🎙 OFF';el.className='off';el.title=VOICE.err||'Click or press N to enable voice chat';return;}el.title='Click or press N to mute';if(VOICE.muted){el.textContent='🔇 MUTED';el.className='off';return;}el.textContent=P.talk||P.radio.on?'🎙 LIVE':'🎙 '+(S.set.voiceMode==='ptt'?'PTT':'VA');el.className=P.talk||P.radio.on?'live':'';const r=$('radio');r.className=P.radio.on?'tx':(r.className==='rx'?'rx':'');$('radioB').textContent=Math.round(P.radio.batt*100)+'%';r.firstChild.textContent='📻 CH'+P.radio.ch+' · ';}
+function updateMicHud(){const el=$('micI');const set=(t,c)=>{const h='<i class="lamp"></i>'+t;if(el._h!==h){el._h=h;el.innerHTML=h;}el.className=c;};if(!VOICE.on){set(MP.on?'MIC OFF · N / click to enable':'MIC OFF','off');el.title=VOICE.err||'Click or press N to enable voice chat';return;}el.title='Click or press N to mute';if(VOICE.muted){set('MUTED','off');return;}const live=P.talk||P.radio.on;set(live?'ON AIR':'MIC '+(S.set.voiceMode==='ptt'?'PTT':'OPEN'),live?'live':'');const r=$('radio');r.className=P.radio.on?'tx':(r.className==='rx'?'rx':'');$('radioB').textContent=Math.round(P.radio.batt*100)+'%';r.firstChild.textContent='CH'+P.radio.ch+' · ';}
 function radioSet(on){if(on&&(P.radio.batt<=0||P.dead))return;if(on===P.radio.on)return;P.radio.on=on;Aud.radioClick();if(on){emitNoise(P.pos,P.k,0.3,'radio');}updateMicHud();}
 /* ---- voice clip capture (for The Echo) ---- */
 function captureFrom(src,who){const c=Aud.ctx;const sp=c.createScriptProcessor(4096,1,1);const secs=3;const buf=new Float32Array(c.sampleRate*secs);let pos=0,hot=0,quiet=0;const g=c.createGain();g.gain.value=0;
