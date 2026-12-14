@@ -85,6 +85,7 @@ if '<i class="lamp"></i>' not in p6:
     j = p6.index('\n', i) + 1
     p6 = p6[:i] + MIC + p6[j:]
 
+p7 = p7.replace('''<div class="v red">'+'☠'.repeat(contract.danger||1)+'</div>''', '''<div class="v">'+dangerMeter(contract.danger||1)+'</div>''')
 W('p7.js', p7)
 W('p6.js', p6)
 

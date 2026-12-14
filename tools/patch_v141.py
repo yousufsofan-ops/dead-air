@@ -71,7 +71,7 @@ if 'const PROP_OPEN=' not in s:
 old = ("const np=ri(rng,2,Math.min(5,r.w*r.h));const used=[];\n"
        "      for(let i=0;i<np;i++){const pn=pick(loc.props,rng);const px=rr(rng,r.x*CELL+1.2,(r.x+r.w)*CELL-1.2),pz=rr(rng,r.z*CELL+1.2,(r.z+r.h)*CELL-1.2);if(used.some(u=>dist2(u[0],u[1],px,pz)<1.8))continue;used.push([px,pz]);map.props.push({n:pn,x:px,z:pz,k,rot:ri(rng,0,3)*Math.PI/2+rr(rng,-0.2,0.2),id:'p'+map.props.length,room:r.id});}")
 new = ("/* furniture: most pieces stand with their backs to a solid wall and face the room; loose things sit in the open, clear of the walls, the doors and the middle */\n"
-       "      const np=ri(rng,3,Math.min(7,r.w*r.h+2));const used=[];const slots=[];\n"
+       "      const np=Math.min(12,2+Math.round(r.w*r.h*rr(rng,0.9,1.3)));const used=[];const slots=[];\n"
        "      for(let cz=r.z;cz<r.z+r.h;cz++)for(let cx=r.x;cx<r.x+r.w;cx++)for(let d=0;d<4;d++){const nx=cx+DIRS[d][0],nz=cz+DIRS[d][1];if(nx>=r.x&&nx<r.x+r.w&&nz>=r.z&&nz<r.z+r.h)continue;\n"
        "        const n=inb(nx,nz)?lay.cells[idx(nx,nz)]:T_VOID;if(!(n===T_VOID||(n!==T_YARD&&n!==T_STAIR&&n!==T_ELEV&&lay.blocked.has(edgeKey(cx,cz,nx,nz)))))continue;\n"
        "        const wx=(cx+0.5+DIRS[d][0]*0.5)*CELL,wz=(cz+0.5+DIRS[d][1]*0.5)*CELL;if(map.windows.some(w=>w.k===k&&Math.abs(w.x-wx)<0.1&&Math.abs(w.z-wz)<0.1))continue;slots.push([wx,wz,-DIRS[d][0],-DIRS[d][1]]);}\n"

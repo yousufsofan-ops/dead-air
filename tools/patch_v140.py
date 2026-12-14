@@ -82,7 +82,7 @@ function buildArch(map,k,lay,grp,y){if(!Assets.g.kit)return;const st=archStyle(m
 
 s = rd('p4.js')
 s = rep(s, "home:'home/house.glb'}", "home:'home/house.glb',kit:'kit/kit.glb'}", 'files')
-s = s.replace("+'?v=13'", "+'?v=15'").replace("+'?v=14'", "+'?v=15'")
+s = s.replace("+'?v=13'", "+'?v=16'").replace("+'?v=14'", "+'?v=16'").replace("+'?v=15'", "+'?v=16'")
 s = rep(s, "o=g.scene.children.find(c=>c.name.indexOf('window')===0);return o;}", "o=g.scene.children.find(c=>c.name.indexOf('window')===0);if(!o&&lib==='props'&&this.g.kit)o=this.g.kit.scene.getObjectByName(name);return o;}", 'node')
 assert s.count('function clearScene(){') == 1
 if '/* ================= ARCHITECTURE KIT (v140)' in s:                      # re-runnable: the block is replaced whole
