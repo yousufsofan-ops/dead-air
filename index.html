@@ -3097,7 +3097,58 @@ function buildHomeScene(){camUnshift();clearScene();const sc=G.scene;sc.backgrou
   const hl=[];for(const sx of [-0.6,0.6]){const sp=new THREE.SpotLight(0xfff2d0,2.2,30,0.5,0.6,1.2);sp.position.set(vp.nv?sx*1.6:sx,0.9,vp.nv?2.95:-1.6);sp.target.position.set(sx*1.5,0,vp.nv?14:-14);van.add(sp);van.add(sp.target);hl.push(sp);}
   const tail=new THREE.PointLight(0xff3020,0.6,4,2);tail.position.set(0,0.8,vp.nv?-3.1:2.2);van.add(tail);sc.add(van);cols.push({van:true,x0:0,x1:0,z0:0,z1:0});
   G.cam.position.set(-6,1.7,14);sc.add(G.cam);if(G.vm)G.vm.visible=false;if(G.beam)G.beam.visible=false;if(G.fill)G.fill.intensity=0;attachComposer();
-  return {van,doors,hl,tail,tvC,tvTex,hinge,cabHinge,pill,pillCap,wl,cols,lr,sl};}
+  const road=buildHomeRoad(sc,van);return {road,van,doors,hl,tail,tvC,tvTex,hinge,cabHinge,pill,pillCap,wl,cols,lr,sl};}
+/* ---- drive v270: the road home ---- */
+const HOME_Z0=440;
+function homeRoadX(z){if(z<80)return 9;const a=Math.min(1,(z-80)/60),s=a*a*(3-2*a);return 9+s*(16*Math.sin((z-80)/52)+7*Math.sin((z-80)/21+1.3));}
+function buildHomeRoad(sc,van){const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.95},o||{})),rng=mulberry(1979),dm=new THREE.Object3D(),z1=HOME_Z0+70;
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),M(0x152016));g.rotation.x=-Math.PI/2;g.position.set(9,-0.03,260);sc.add(g);
+  /* the tarmac: a ribbon along homeRoadX from where the straight outside the house ends */
+  {const N=170,z0=80,pos=[],idx=[];for(let i=0;i<=N;i++){const z=z0+(z1-z0)*i/N,x=homeRoadX(z),dx=homeRoadX(z+0.5)-homeRoadX(z-0.5),l=Math.hypot(dx,1);pos.push(x-3.5/l,0.05,z+3.5*dx/l,x+3.5/l,0.05,z-3.5*dx/l);if(i<N){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}
+   const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));rg.setIndex(idx);rg.computeVertexNormals();const rm=new THREE.Mesh(rg,M(0x23262b));rm.receiveShadow=true;sc.add(rm);}
+  const inst=(geo,mat,list)=>{const im=new THREE.InstancedMesh(geo,mat,list.length);im.frustumCulled=false;list.forEach((p,i)=>{dm.position.set(p[0],p[1],p[2]);dm.rotation.set(0,p[3]||0,0);dm.scale.setScalar(p[4]||1);dm.updateMatrix();im.setMatrixAt(i,dm.matrix);});sc.add(im);return im;};
+  const dash=[],post=[],tree=[],trunk=[];
+  for(let z=86;z<z1;z+=6){const dx=homeRoadX(z+0.5)-homeRoadX(z-0.5);dash.push([homeRoadX(z),0.07,z,Math.atan2(dx,1)]);}
+  for(let z=84;z<z1;z+=11){const x=homeRoadX(z),dx=homeRoadX(z+0.5)-homeRoadX(z-0.5),l=Math.hypot(dx,1);for(const s of [-1,1])post.push([x+s*4.4/l,0.4,z-s*4.4*dx/l,0]);}
+  for(let i=0;i<300;i++){const z=96+rng()*(z1-96),x=homeRoadX(z),s=rng()<0.5?-1:1,off=7.5+rng()*rng()*55,sc2=0.8+rng()*0.9;tree.push([x+s*off,3.2*sc2+0.8,z,rng()*6,sc2]);trunk.push([x+s*off,0.6,z,0,sc2]);}
+  inst(new THREE.BoxGeometry(0.16,0.07,2.4),M(0xb8b090,{emissive:0x444033,emissiveIntensity:0.3}),dash);
+  inst(new THREE.BoxGeometry(0.09,0.8,0.09),M(0xd8d8d0,{emissive:0x8a8a80,emissiveIntensity:0.5}),post);
+  inst(new THREE.ConeGeometry(1.7,6.4,7),M(0x12281a),tree);inst(new THREE.CylinderGeometry(0.22,0.3,1.4,6),M(0x1c140e),trunk);
+  /* one lamp on the way, and some nights somebody under it */
+  const tz=205,tx=homeRoadX(tz),tdx=homeRoadX(tz+0.5)-homeRoadX(tz-0.5),tl=Math.hypot(tdx,1),lx=tx-5.4/tl,lz=tz+5.4*tdx/tl;
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,5,6),M(0x1a1c20));pole.position.set(lx,2.5,lz);sc.add(pole);const head=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.12,0.3),M(0xdfe8ff,{emissive:0xdfe8ff,emissiveIntensity:1.4}));head.position.set(lx+0.4,4.95,lz);sc.add(head);
+  const ll=new THREE.PointLight(0xd8e8ff,1.5,16,2);ll.position.set(lx+0.5,4.6,lz);sc.add(ll);
+  let twin=null;if(Math.random()<0.6){try{twin=Assets.rig('player');applyCosmetics(twin.root,S.cos);enhanceRig(twin.root,'player');twin.root.position.set(lx+0.9,0,lz-0.6);twin.root.rotation.y=Math.atan2(homeRoadX(tz+14)-(lx+0.9),tz+14-(lz-0.6));sc.add(twin.root);twin.play('wave',0);}catch(e){twin=null;}}
+  /* a clearer windscreen for whoever is driving */van.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='kx_van_glass'){o.material=o.material.clone();o.material.opacity=0.12;}});
+  /* the glow of the dash, so the cab is not a black hole */const cl=new THREE.PointLight(0xffc890,0,3.2,2);cl.position.set(0.2,1.5,1.25);van.add(cl);
+  return {twin,tz,cl};}
+function homeDriveStart(H){const z=HOME_Z0,dx=homeRoadX(z+0.5)-homeRoadX(z-0.5);H.phase='steer';H.drv={x:homeRoadX(z),z,th:Math.atan2(-dx,-1),v:0,st:0,ly:0,lp:0,cab:true,cWas:false,acc:0,said:0};H.sc.van.rotation.order='YXZ';for(const l of H.sc.hl){l.target.position.set(l.position.x*2.2,0.5,30);l.angle=0.62;}if(TOUCH.on){$('touchUI').style.display='block';$('home').classList.add('fps');}
+  try{const c=Aud.ctx;if(c){const o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),gn=c.createGain();o.type='sawtooth';o2.type='square';o.frequency.value=40;o2.frequency.value=20;f.type='lowpass';f.frequency.value=180;gn.gain.value=0;o.connect(f);o2.connect(f);f.connect(gn);gn.connect(Aud.master);o.start();o2.start();H.drv.eng={o,o2,f,gn};}}catch(e){}
+  homeSub('Drive home. W / S: go and brake · A / D: steer · C: camera');}
+function homeDriveStop(H){const e=H.drv&&H.drv.eng;if(e){try{const t=Aud.ctx.currentTime;e.gn.gain.setTargetAtTime(0,t,0.25);e.o.stop(t+1.5);e.o2.stop(t+1.5);}catch(x){}H.drv.eng=null;}$('homeLbl').textContent='03:12 · HOME';}
+function homeSteerTick(H,dt){const sc=H.sc,van=sc.van,d=H.drv,road=sc.road;
+  let thr=0,st=0;if(K.KeyW||K.ArrowUp)thr+=1;if(K.KeyS||K.ArrowDown)thr-=1;if(K.KeyA||K.ArrowLeft)st+=1;if(K.KeyD||K.ArrowRight)st-=1;if(TOUCH.mx||TOUCH.my){st-=TOUCH.mx;thr-=TOUCH.my;}if(GP.mx||GP.my){st-=GP.mx;thr-=GP.my;}thr=clamp(thr,-1,1);st=clamp(st,-1,1);
+  if(K.KeyC&&!d.cWas)d.cab=!d.cab;d.cWas=!!K.KeyC;
+  const rdx=homeRoadX(d.z+0.5)-homeRoadX(d.z-0.5),lat=(d.x-homeRoadX(d.z))/Math.hypot(rdx,1),off=Math.abs(lat)>3.7,v0=d.v;
+  if(d.park){/* home: the van takes itself the last few metres */d.v=lerp(d.v,0,1-Math.exp(-1.6*dt));const k=1-Math.exp(-1.8*dt);d.x=lerp(d.x,9,k);d.z=lerp(d.z,6,k);let da=Math.PI-d.th;da=Math.atan2(Math.sin(da),Math.cos(da));d.th+=da*k;d.st=lerp(d.st,0,k);
+    if(Math.hypot(d.x-9,d.z-6)<0.2){van.position.set(9,0,6);van.rotation.set(0,Math.PI,0);homeDriveStop(H);if(road&&road.cl)road.cl.intensity=0;H.phase='park';H.t=0;H.look.set(9,1,6);Aud.ui('click');homeSub('');return;}}
+  else{const vmax=off?8:21;if(thr>0)d.v+=7.5*dt*Math.max(0,1-d.v/vmax)*thr;else if(thr<0){if(d.v>0.4)d.v-=15*dt;else d.v=Math.max(-5,d.v-4*dt);}else d.v-=Math.sign(d.v)*Math.min(Math.abs(d.v),1.4*dt);
+    if(off&&d.v>vmax)d.v-=12*dt;d.st=lerp(d.st,st,1-Math.exp(-6*dt));const sp=Math.abs(d.v);d.th+=d.st*Math.min(1,sp/6)*Math.max(0.3,1.15-0.035*sp)*Math.sign(d.v||1)*dt;
+    d.x+=Math.sin(d.th)*d.v*dt;d.z+=Math.cos(d.th)*d.v*dt;
+    if(Math.abs(lat)>15){d.x-=Math.sign(lat)*(Math.abs(lat)-15);d.v*=Math.max(0,1-3*dt);}if(d.z>HOME_Z0+50){d.z=HOME_Z0+50;d.v=Math.min(d.v,0);}
+    if(d.z<36&&!d.near){d.near=true;homeSub('Home. Ease off.');}if(d.z<=15||H.t>300)d.park=true;
+    if(H.t>7&&d.said<1){d.said=1;Aud.radioStatic(1.4,0.2);setTimeout(()=>{if(G.home===H&&H.phase==='steer'){Aud.radioClick();homeSub('[radio] "Recovery team, you are clear. Lights on. Straight home."');}},1300);}
+    if(H.t>16&&d.said<2){d.said=2;homeSub('');}}
+  d.acc=lerp(d.acc,(d.v-v0)/Math.max(dt,0.001),1-Math.exp(-5*dt));const sp=Math.abs(d.v),rough=off&&sp>1?1:0;
+  van.position.set(d.x,rough*Math.abs(Math.sin(H.t*23))*0.05,d.z);van.rotation.set(clamp(-d.acc*0.004,-0.05,0.05)+rough*Math.sin(H.t*31)*0.012,d.th,clamp(d.st*sp*0.0028,-0.06,0.06));
+  for(const l of sc.hl){l.intensity=4.2;l.distance=70;}if(road&&road.cl)road.cl.intensity=0.55;
+  if(d.eng){const t=Aud.ctx.currentTime;d.eng.o.frequency.setTargetAtTime(38+sp*3.1+(thr>0?6:0),t,0.08);d.eng.o2.frequency.setTargetAtTime(19+sp*1.55,t,0.08);d.eng.f.frequency.setTargetAtTime(150+sp*14,t,0.1);d.eng.gn.gain.setTargetAtTime(0.05+0.03*Math.abs(thr)+(rough?0.03:0),t,0.1);}
+  if(road&&road.twin){road.twin.mixer.update(dt);if(d.z<road.tz-9)road.twin.root.visible=false;}
+  $('homeLbl').textContent='03:12 · HOME '+Math.max(0,Math.round(d.z-6))+' m · '+Math.round(sp*3.6)+' km/h';
+  /* camera */const locked=document.pointerLockElement===$('gl')||G.fallbackLook||NOLOCK;if(locked){const sens=S.set.sens*0.0022;d.ly=clamp(d.ly-mouseDX*sens,-2.0,2.0);d.lp=clamp(d.lp-mouseDY*sens*(S.set.invertY?-1:1),-0.7,0.6);}mouseDX=mouseDY=0;
+  van.updateMatrixWorld(true);const fx=Math.sin(d.th),fz=Math.cos(d.th);
+  if(d.cab){G.cam.position.set(0.5,1.62,0.95);van.localToWorld(G.cam.position);G.cam.rotation.order='YXZ';G.cam.rotation.set(d.lp-van.rotation.x,d.th+Math.PI+d.ly,-van.rotation.z*0.7);}
+  else{H.camA.set(d.x-fx*9,4.2,d.z-fz*9);G.cam.position.lerp(H.camA,1-Math.exp(-5*dt));G.cam.lookAt(d.x+fx*5,1.7,d.z+fz*5);}}
 function homeSurvivors(r){const players=MP.on?MP.players:{0:{name:MP.name||'You',cos:S.cos}};const out=[];for(const id in players){const nid=+id;if((r.mia||[]).indexOf(nid)>=0||(r.dead||[]).indexOf(nid)>=0)continue;out.push({id:nid,cos:(nid===P.id?S.cos:(players[id].cos||{}))});}return out;}
 function playHome(r,next){G.state='home';G.paused=false;document.exitPointerLock();$('hud').classList.remove('on');document.body.style.filter='';P.hidden=false;P.hideSpot=null;P.gas=0;P.gasHurtT=0;P.killCam=null;P.breath=0;P.gaspT=0;P.kick=0;G.fx.danger=0;G.fx.shake=0;G.fx.glitch=0;G.fx.blind=0;G.fx.lightsOut=0;G.fx.flicker=0;G.fx.flashBoost=0;for(const id of ['hideUI','hideVig','downed','keyBar','camFlash'])if($(id)){$(id).style.display='none';if(id==='camFlash')$(id).style.opacity='0';}if($('floats'))$('floats').innerHTML='';if($('subs'))$('subs').textContent='';if(G.mission){G.mission.vo30=true;G.mission.voNow=true;}Aud.stopAmb();Aud.musicSet(0);voiceLobbyMode();
   const sc=buildHomeScene();const H=G.home={t:0,phase:'drive',r,next,done:false,sc,avs:[],camA:new THREE.Vector3(-6,1.7,14),look:new THREE.Vector3(9,1,30),pl:{x:-1,z:-1.4,yaw:0,pitch:0,bob:0},meds:false,cabOpen:0,fdoor:0,uses:[]};
@@ -3106,16 +3157,16 @@ function playHome(r,next){G.state='home';G.paused=false;document.exitPointerLock
   Aud.noise(7,0.18,null,{f:140,a:1});Aud.tone(44,7,'sawtooth',0.06,null,{lp:110});
   H.survivors=r.failed?[]:homeSurvivors(r);
   for(let i=0;i<H.survivors.length;i++){const sv=H.survivors[i];const av=Assets.rig('player');applyCosmetics(av.root,sv.cos);enhanceRig(av.root,'player');av.root.visible=false;G.scene.add(av.root);av.play('idle',0);H.avs.push({av,sv,i,walking:false,self:sv.id===P.id});}
-  homeSub(r.failed?'The van takes the long way home.':'The van takes the long way home. Nobody talks.');
-  H.key=e=>{if(G.state!=='home')return;if(e.code==='Escape'){if(document.pointerLockElement===$('gl'))return;e.preventDefault();homeSkip();}else if(e.code==='KeyE'||e.code==='Enter'||(e.code==='Space'&&H.phase!=='explore')){if(e.repeat)return;e.preventDefault();homeConfirm();}};window.addEventListener('keydown',H.key);
+  if(r.failed)homeSub('The van takes the long way home.');else homeDriveStart(H);
+  H.key=e=>{if(G.state!=='home')return;if(e.code==='Escape'){if(document.pointerLockElement===$('gl'))return;e.preventDefault();homeSkip();}else if(e.code==='KeyE'||e.code==='Enter'||(e.code==='Space'&&H.phase!=='explore'&&H.phase!=='steer')){if(e.repeat)return;e.preventDefault();homeConfirm();}};window.addEventListener('keydown',H.key);
   $('home').onclick=e=>{if(e.target.id==='bHomeSkip')return;homeConfirm();};$('bHomeSkip').onclick=e=>{e.stopPropagation();homeSkip();};}
 function homeSub(t){const el=$('homeSub');el.className='';setTimeout(()=>{el.textContent=t;el.className=t?'on':'';},350);}
 function homePrompt(t){const el=$('homePrompt');const tap=(S.set.touch||TOUCH.on);el.textContent=t?(tap?'TAP USE · ':'E · ')+t:'';el.className=t?'on':'';}
-function homeEnd(){const H=G.home;if(!H||H.done)return;H.done=true;window.removeEventListener('keydown',H.key);$('home').onclick=null;$('home').classList.remove('fps');$('touchUI').style.display='none';document.exitPointerLock();Aud.stopAmb();$('fadeTxt').textContent='';const next=H.next;G.home=null;for(const a of H.avs)G.scene.remove(a.av.root);next();fade(0);}
+function homeEnd(){const H=G.home;if(!H||H.done)return;H.done=true;homeDriveStop(H);window.removeEventListener('keydown',H.key);$('home').onclick=null;$('home').classList.remove('fps');$('touchUI').style.display='none';document.exitPointerLock();Aud.stopAmb();$('fadeTxt').textContent='';const next=H.next;G.home=null;for(const a of H.avs)G.scene.remove(a.av.root);next();fade(0);}
 function homeSkip(){const H=G.home;if(!H||H.done)return;fade(1,homeEnd);}
 function homeUseTarget(){const H=G.home;if(!H||H.phase!=='explore')return null;const p=H.pl;const fx=Math.sin(p.yaw)*-1,fz=Math.cos(p.yaw)*-1;let best=null,bd=9;
   for(const u of H.uses){if(u.off)continue;const dx=u.x-p.x,dz=u.z-p.z;const d=Math.hypot(dx,dz);if(d>u.r)continue;const dot=(dx*fx+dz*fz)/(d||1);if(d>0.6&&dot<0.35)continue;if(d<bd){bd=d;best=u;}}return best;}
-function homeConfirm(){const H=G.home;if(!H||H.done)return;
+function homeConfirm(){const H=G.home;if(!H||H.done)return;if(H.phase==='steer'){if(document.pointerLockElement!==$('gl')&&!NOLOCK&&!TOUCH.on)requestLock();return;}
   if(H.phase==='explore'){if(document.pointerLockElement!==$('gl')&&!NOLOCK&&!TOUCH.on&&!G.fallbackLook){requestLock();}const u=homeUseTarget();if(u)u.fn();return;}
   if(H.phase==='empty'){homeSkip();}}
 function homeStartExplore(){const H=G.home;H.phase='explore';H.t=0;for(const a of H.avs)if(a.self)a.av.root.visible=false;
@@ -3156,7 +3207,8 @@ function homeTick(dt){const H=G.home;if(!H||H.done)return;H.t+=dt;const sc=H.sc;
   if(H.cabOpen>0&&H.cabOpen<1){H.cabOpen=Math.min(1,H.cabOpen+dt*2.2);}sc.cabHinge.rotation.y=-H.cabOpen*1.7;
   /* static shadow maps: redraw only while something that casts into that lamp is moving */{const door=Math.abs(H.fdoor-(H.fdPrev||0))>0.0015||H.phase==='walk'||H.t<0.2,cab=(H.cabOpen>0&&H.cabOpen<1)||H.t<0.2;H.fdPrev=H.fdoor;for(const l of sc.sl)if(l.userData.dyn==='cab'?cab:door)l.shadow.needsUpdate=true;}
   const van=sc.van;
-  if(H.phase==='drive'){const T=6.5;const u=Math.min(1,H.t/T);const e=1-Math.pow(1-u,3);van.position.set(9,0,60-e*54);van.rotation.y=Math.PI;
+  if(H.phase==='steer'){homeSteerTick(H,dt);}
+  else if(H.phase==='drive'){const T=6.5;const u=Math.min(1,H.t/T);const e=1-Math.pow(1-u,3);van.position.set(9,0,60-e*54);van.rotation.y=Math.PI;
     for(const l of sc.hl)l.intensity=2.2;
     if(u>=1){H.phase='park';H.t=0;Aud.ui('click');homeSub(r.failed?'It comes back empty.':'');}
     H.look.lerp(new THREE.Vector3(van.position.x,1,van.position.z),Math.min(1,dt*2.5));}
@@ -3179,7 +3231,7 @@ function homeTick(dt){const H=G.home;if(!H||H.done)return;H.t+=dt;const sc=H.sc;
   else if(H.phase==='explore'){homeExploreTick(H,dt);}
   else if(H.phase==='sleep'){/* fading out */}
   for(const a of H.avs)a.av.mixer.update(dt);
-  if(H.phase!=='explore'&&H.phase!=='sleep'){G.cam.position.lerp(H.camA,1-Math.exp(-1.5*dt));G.cam.lookAt(H.look);}
+  if(H.phase!=='explore'&&H.phase!=='sleep'&&H.phase!=='steer'){G.cam.position.lerp(H.camA,1-Math.exp(-1.5*dt));G.cam.lookAt(H.look);}
   renderFrame();}
 function showResults(r){if(r.tutorial||(r.zero&&r.objective&&r.objective.done&&!r.failed)||S.set.skipHome){showResultsNow(r);return;}playHome(r,()=>showResultsNow(r));}
 const COUNTERS={hound:'Hold your light in its eyes and it runs. Throw anything and it chases that. After every bite it backs off: that pause is when you move.',echo:'It only moves when nobody is looking at it. Face it and back away. It hunts by sound, so whisper.',crawler:'It drops from ceilings onto players who are alone. Stay in pairs and look up in long corridors.',lighteater:'It eats light. Flashlight off and it loses you. Flares draw it away.',window:'Do not stare at what is in the window. Look away and keep moving.',stack:'Hold your light on a suspicious pile: loot does not twitch.',drifter:'A spore cloud. Throw something through it and it bursts. Never walk into it.',warden:'It cannot be stopped, only outrun. Doors slow it. Do not fight for a room; leave it.',mourner:'Do not approach a kneeling figure. It screams when you get close and the scream hurts everyone nearby.',hanger:'It hangs from the ceiling and grabs whoever passes below. Look up.',collector:'Harmless to you, deadly to your loot. Throw something and it drops what it stole.',sleeper:'Crouch, light off, and it stays asleep. When it stirs, back away crouched. Never fight it awake.',mimic:'It looks like a strongbox. Real boxes do not breathe. Throw something at a box before you open it.',swarm:'They go for the light. Flashlight off and walk away.',burrower:'It comes up under noise. Stop moving when the floor rumbles, then step sideways.',twin:'It wears a friend. Ask your friend to say something only they know.',gas:'Green haze is gas. Coughing in it is loud and it eats your health after a few seconds. Cross fast or go around.',wire:'A live cable sparks before it bites. Watch the floor in dark corridors, and never carry fragile loot past one.',fall:'Falls hurt from more than one floor. Take the stairs; the marker (O) points to them.',bleed:'You bled out while down. A teammate holding E on you revives you. Yell.',unknown:'Something got you. Check the codex in the Archive.'};
