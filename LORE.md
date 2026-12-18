@@ -1,6 +1,6 @@
 # DEAD AIR — Lore
 
-Everything in Part 1 is taken from the game itself: site files, creature cards, the sixteen documents you can find on a run, the ride home and the ending. Where something is my reading rather than something the game states, it is marked as a reading. Part 2 is a short story set in that world.
+Everything in Part 1 is taken from the game itself: site files, creature cards, the case file and the loose pages you can find on a run, the ride home and the two endings. Part 2 is a short story set in that world.
 
 ---
 
@@ -99,28 +99,42 @@ Twenty-nine in total. Each file is one or two sentences, and most contain a numb
 
 Found documents back several of these up. The Halcyon's purser counted 61 cars with engines running, switched off 60 and could not find the last one. Blackwell's night count is 41 of 40 with the lights off and 40 of 40 with them on. Tern Station's artist drew seven crew for six bunks, and was told there had always been seven. An elevator inspection certified three floors safe after the car visited B3 twelve times and one floor nobody could read.
 
-### What the company actually does
+### The case file (spoilers from here)
 
-The final document is signed only "D." (a reading: Delgado, the one person who went deep enough to know).
+The story is told by **the case file**: eighteen pages that turn up in order, in whatever document you pick up, whichever site you are in. Half are field notes by Tomás Delgado, lead of Team 14, addressed "to whoever is carrying this". The rest are the founder's papers and company forms. You can re-read them in the Archive.
 
-> The company has recovered 11,406 anomalous objects. It has never sold one. The credits are real. The buyer is the company. The warehouse is the deepest floor of every site we send you to. We are not recovering things. We are moving them further down.
+**What tunes back.** On 12 March 1979 at 03:12, a night engineer called H. Rook found a carrier with nothing on it and said hello into it. It said hello back, in his voice, a second late. The company calls it **the Signal**. It has nothing of its own. It keeps whatever it is given: a voice becomes the Echo, a wave becomes the Twin, weeping becomes the Mourner. Rook's rule, from his 1981 letter to the board: *"It cannot take. We are in the business of nobody answering."*
 
-Put next to Site Zero's file, the shape is this: the company is not salvage, it is containment that pays its own staff to do the carrying. The twenty-eight other sites exist to bury the first. Whatever is at the bottom of Site Zero is being kept awake on purpose, by four generators.
+**Why every count is one over.** Forty-one in a block of forty, seven drawn for six bunks, sixty-one engines for sixty cars. It is not adding something to the building. It is adding itself to the count. It wants to be one of whatever is being counted.
 
-Clearing Site Zero ends with the credit *"The company thanks you for your service. The company will be in touch,"* and issues you the Company Man uniform, mask and badge.
+**What you carry.** The objects that hum without power answered it once, and are a little bit of a receiver for ever. The company does not sell them. It moves them down, because down is far from ears.
+
+**What a recruit is.** Sometimes four people go into a site and five come out. The fifth carries loot, complains about his knees and knows everybody's name. The company calls them **returns**. They have no fingerprints, which is what Screening checks under the gloves. Rook's 1984 memo: house them, pay them, number them rather than name them, and see that they take the medication that keeps the carrier out of their heads, because the sites do not count them twice and they can walk floors that would kill anyone else. That is where recruits come from. Unit 0312, with its 1979 kitchen and its clocks stuck at 03:12, is where one of them is kept. Delgado never says which kind is holding the page. He says: *"You were one over. So what. Somebody was always going to be the extra one. Be a good one."*
+
+**What the generators are for.** The mast at Site Zero is the door it came through. Rook could not close a door made of a frequency, so he filled it: four generators, one transmitter, carrier only, round the clock. Dead air. *"A thing that is listening to nothing has nothing to repeat."* The crews say the generators keep it awake. They keep it busy.
+
+**Dispatch.** Marlow has counted every crew out of every site, on a radio, for years. Delgado: *"By now there are two of that voice, and only one of them has a desk."* The Site Zero contract is issued by "Dispatch" and was not on the board when you came in.
+
+**Team 14.** The Echo got Okafor at Saint Hollow because it asked if he was alright and he said he was. Delgado took the Site Zero contract to finish it, shut down three generators, and understood at the fourth when the radio said "well done" in Marlow's voice. Marlow does not say well done. He spent nine days restarting them, with Pruitt's radio talking beside him in Pruitt's voice.
+
+### The two endings
+
+You shut down all four generators, because that is the job. On the road home the radio comes on by itself and asks, in a voice you trust, whether you are there.
+
+- **You answer.** This is the only ending available if you have not recovered the whole file, because nobody told you not to. *YOU ARE NOW PART OF US.* The Company Man uniform is issued, and home changes.
+- **You say nothing.** With all eighteen pages you are allowed to do what Delgado's last pages tell you: keep your hand off the radio. It asks again in Pruitt's voice, then Delgado's, then yours. You count to three hundred and twelve. The channel is empty. By morning the generators are running again and Dispatch says no crew was sent. The clock in Unit 0312 reads 03:13, and the note on the fridge is signed by Marlow.
+
+The title is the instruction. Dead air is what you are supposed to give it.
 
 ### Home
 
-After every run the van takes you home. The house plate reads 1979. The yard sign reads **PROPERTY OF DEAD AIR RECOVERY SVCS · UNIT 0312**. The clocks sit at 03:12, a time that is also written on site walls. There is medication in the bathroom cabinet. There is a crew photo on the wall, and it is face-down if someone died on the last job. A plate is set at the table for each death. After the ending there is a second cup.
+After every run the van takes you home. The house plate reads 1979. The yard sign reads **PROPERTY OF DEAD AIR RECOVERY SVCS · UNIT 0312**. The clocks sit at 03:12. There is medication in the bathroom cabinet, and a note in the same handwriting as your contract telling you to take it, signed H.R. There is a crew photo on the wall, face-down if someone died on the last job.
 
-A reading: you do not own the house. You are stored in it between contracts, the same way the objects are.
+### What is still open
 
-### Open questions the game leaves open
-
-- What tunes back on the dead frequency.
-- Why Site Zero's occupant must stay awake rather than asleep.
-- Whether "D." got out, and whether the voice that calls you from the next room has ever been Delgado.
-- What Screening checks under the gloves.
+- Whether Delgado is still below, lighting the last generator.
+- Which Marlow has been counting you down.
+- Whether the Intern knows what he is. (He is paid in credits. He does not know what a credit is.)
 
 ---
 

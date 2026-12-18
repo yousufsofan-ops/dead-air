@@ -73,7 +73,7 @@ case 'grab':{const o=G.objById[a.id];if(!o||o.carrier||o.held!==null&&o.held!==i
     case 'door':{const d=G.doors[a.id];if(!d||d.locked&&!a.force)return;d.target=a.o;if(a.o===0)noteDoorClosed(id,d);Aud.door(new THREE.Vector3(d.x,layerY(d.k)+1,d.z));emitNoiseHost(d.x,layerY(d.k),d.z,d.k,0.2,'door',id);bcast({t:'ev',k:'door',id:d.id,o:a.o});break;}
     case 'unlock':{const d=G.doors[a.id];if(d){d.locked=false;d.target=1;G.director.aggro+=0.5;bcast({t:'ev',k:'unlock',id:d.id});}break;}
     case 'noise':emitNoiseHost(a.p[0],a.p[1],a.p[2],a.l,a.loud,a.kind,id);break;
-    case 'doc':{const dd=G.docs.find(x=>x.id===a.id);if(dd){dd.read=true;if(dd.mesh)dd.mesh.visible=false;bcast({t:'ev',k:'doc',id:a.id});G.mission.docsRead=(G.mission.docsRead||0)+1;}break;}
+    case 'doc':{const dd=G.docs.find(x=>x.id===a.id);if(dd){dd.read=true;if(dd.mesh)dd.mesh.visible=false;storyShared();bcast({t:'ev',k:'doc',id:a.id});G.mission.docsRead=(G.mission.docsRead||0)+1;}break;}
     case 'power':doPowerRemote();bcast({t:'ev',k:'power'});break;
     case 'term':{const t=G.map.specials.terminal;if(t&&!t.done){t.done=true;spawnObj({kind:'item',tpl:17,value:1600,x:t.x,z:t.z-0.8,k:t.k,id:'drive_obj'});bcast({t:'ev',k:'term'});}break;}
     case 'beacon':{const t=G.map.specials.beacon;if(t&&!t.done){t.done=true;objectiveProgress('beacon');G.director.aggro+=0.8;bcast({t:'ev',k:'beacon'});}break;}
@@ -123,7 +123,7 @@ function clientEvent(d){if(G.state!=='play'&&['spawn'].indexOf(d.k)<0)return;
     case 'door':{const dd=G.doors[d.id];if(dd){dd.target=d.o;Aud.door(new THREE.Vector3(dd.x,layerY(dd.k)+1,dd.z),d.slam);if(d.slam)doorSlamFeel(dd);}break;}
     case 'unlock':{const dd=G.doors[d.id];if(dd){dd.locked=false;dd.target=1;}break;}
     case 'doorbreak':{const dd=G.doors[d.id];if(dd){dd.broken=true;dd.open=dd.target=1;if(dd.mesh)dd.mesh.visible=false;Aud.impact(1,new THREE.Vector3(dd.x,layerY(dd.k)+1,dd.z));}break;}
-    case 'doc':{const dd=G.docs.find(x=>x.id===d.id);if(dd){dd.read=true;if(dd.mesh)dd.mesh.visible=false;}break;}
+    case 'doc':{const dd=G.docs.find(x=>x.id===d.id);if(dd&&!dd.read){dd.read=true;if(dd.mesh)dd.mesh.visible=false;storyShared();}break;}
     case 'power':doPowerRemote();break;
     case 'term':{const t=G.map.specials.terminal;if(t){t.done=true;spawnObj({kind:'item',tpl:17,value:1600,x:t.x,z:t.z-0.8,k:t.k,id:'drive_obj'});}break;}
     case 'beacon':{const t=G.map.specials.beacon;if(t){t.done=true;objectiveProgress('beacon');Aud.alarm();}break;}

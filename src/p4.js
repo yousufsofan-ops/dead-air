@@ -760,8 +760,20 @@ function updateDoors(dt){for(const id in G.doors){const d=G.doors[id];const sp=d
   if(G.mission.weekly==='doors'&&mpHost()&&Math.random()<dt*0.012&&!d.locked){setDoor(d,d.target>0.5?0:1,Math.random()<0.4);}
   /* door hits player */if(!d.blast&&d.target>d.open+0.3&&d.k===P.k){const dd=dist2(P.pos.x,P.pos.z,d.x,d.z);if(dd<0.9&&Math.random()<dt*2){P.vel.x+=(P.pos.x-d.x)*4;P.vel.z+=(P.pos.z-d.z)*4;}}
 }}
-function readDoc(d){d.read=true;if(d.mesh)d.mesh.visible=false;G.mission.stats.docs++;if(!G.mission.docsRead)G.mission.docsRead=0;G.mission.docsRead++;const L=LORE.find(l=>l.id===d.lore);S.lore[d.lore]=true;S.stats.docs++;if(Object.keys(S.lore).length>=5)ach('lore5');save();showDoc(L);if(mpHost())bcast({t:'ev',k:'doc',id:d.id});else sendAct({k:'doc',id:d.id});}
-function showDoc(L){$('docP').innerHTML='<div class="stamp">RECOVERED</div><h4>'+L.t+'</h4>'+L.b.replace(/</g,'&lt;')+'<div style="margin-top:20px;font-size:11px;color:#777">— press any key to close —</div>';$('docScr').classList.add('on');G.paused='doc';document.exitPointerLock();}
+/* ---- story v220: the case file is recovered in order, whichever document you pick up ---- */
+function storyNext(){S.story=S.story||{};for(let i=0;i<STORY.length;i++)if(!S.story[STORY[i].id])return i;return -1;}
+function storyCount(){S.story=S.story||{};let n=0;for(const c of STORY)if(S.story[c.id])n++;return n;}
+function storyDoc(i){const c=STORY[i];return {t:c.t,b:c.b,file:i+1};}
+function storyGrant(){const i=storyNext();if(i<0)return null;S.story[STORY[i].id]=true;S.lore[STORY[i].id]=true;if(storyNext()<0)setTimeout(()=>ach('casefile'),1500);return storyDoc(i);}
+function openCase(i){if(S.story&&S.story[STORY[i].id])showDoc(storyDoc(i));}
+function openNote(id){const L=LORE.find(l=>l.id===id);if(L&&S.lore[id])showDoc(L);}
+function readDoc(d){d.read=true;if(d.mesh)d.mesh.visible=false;const M=G.mission;M.stats.docs++;M.docsRead=(M.docsRead||0)+1;let L=null;
+  const zero=M.loc&&M.loc.zero;if(storyNext()>=0&&(zero||!M.storyGiven||((M.storyGiven||0)<3&&Math.random()<0.5))){L=storyGrant();M.storyGiven=(M.storyGiven||0)+1;}
+  if(!L){const fresh=LORE.filter(l=>!S.lore[l.id]);L=fresh.length?pick(fresh,Math.random):(LORE.find(l=>l.id===d.lore)||LORE[0]);S.lore[L.id]=true;}
+  S.stats.docs++;if(Object.keys(S.lore).length>=5)ach('lore5');save();showDoc(L);if(mpHost())bcast({t:'ev',k:'doc',id:d.id});else sendAct({k:'doc',id:d.id});}
+/* a crewmate read a page: you were there, so your own file moves on too */
+function storyShared(){const M=G.mission;if(!M||storyNext()<0||(M.storyGiven||0)>=3&&!(M.loc&&M.loc.zero))return;const L=storyGrant();if(!L)return;M.storyGiven=(M.storyGiven||0)+1;save();toast('◆ CASE FILE '+String(L.file).padStart(2,'0')+' recovered by your crew. Read it in the Archive.','big');}
+function showDoc(L){const st=L.file?'CASE FILE '+String(L.file).padStart(2,'0')+' / '+STORY.length:'RECOVERED';$('docP').innerHTML='<div class="stamp">'+st+'</div><h4>'+L.t.replace(/</g,'&lt;')+'</h4>'+L.b.replace(/</g,'&lt;')+'<div style="margin-top:20px;font-size:11px;color:#777">— press any key to close —</div>';$('docScr').classList.add('on');$('docScr').onclick=()=>{$('docScr').classList.remove('on');if(G.paused==='doc'){G.paused=false;if(G.state==='play')requestLock();}};G.paused='doc';document.exitPointerLock();}
 function useHatch(){G.mission.hatchUsed=false;fade(1,()=>{P.pos.set(G.map.van.x-6,0,G.map.van.z-1);P.k=0;P.vel.set(0,0,0);fade(0);toast('You climb out into the rain.');});}
 function useElevator(){if(G.elevBusy)return;G.elevBusy=true;const e=G.map.elev;const down=P.k===0;fade(1,()=>{Aud.noise(2.5,0.3,null,{f:200,a:0.5});Aud.tone(50,2.5,'sine',0.2);setTimeout(()=>{let tk=down?G.map.L-1:0;
   const glitch=G.stage>=4&&Math.random()<0.4;if(glitch)tk=ri(Math.random,1,G.map.L-1);P.pos.set(e.wx,layerY(tk),e.wz);P.k=tk;P.vel.set(0,0,0);Aud.tone(880,0.3,'sine',0.1);if(glitch){toast('That is not the floor you pressed.');if(mpHost())G.director.aggro+=0.3;}fade(0);G.elevBusy=false;emitNoise(P.pos,P.k,0.6,'elevator');onLayerChange();},2600);});}
