@@ -122,7 +122,7 @@ The story is told by **the case file**: eighteen pages that turn up in order, in
 You shut down all four generators, because that is the job. On the road home the radio comes on by itself and asks, in a voice you trust, whether you are there.
 
 - **You answer.** This is the only ending available if you have not recovered the whole file, because nobody told you not to. *YOU ARE NOW PART OF US.* The Company Man uniform is issued, and home changes.
-- **You say nothing.** With all eighteen pages you are allowed to do what Delgado's last pages tell you: keep your hand off the radio. It asks again in Pruitt's voice, then Delgado's, then yours. You count to three hundred and twelve. The channel is empty. By morning the generators are running again and Dispatch says no crew was sent. The clock in Unit 0312 reads 03:13, and the note on the fridge is signed by Marlow.
+- **You say nothing.** With all eighteen pages you are allowed to do what Delgado's last pages tell you: keep your hand off the radio. It asks again in Pruitt's voice, then Delgado's, then yours. You count to three hundred and twelve. The channel is empty. By morning the generators are running again and Dispatch says no crew was sent. The clock in Unit 0312 reads 03:13, and the note in the house is signed by Marlow.
 
 The title is the instruction. Dead air is what you are supposed to give it.
 
