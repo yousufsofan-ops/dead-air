@@ -463,7 +463,7 @@ function buildArch(map,k,lay,grp,y){if(!Assets.g.kit)return;const st=archStyle(m
   for(const name in inst)archInstances(name,inst[name],pal,ag,S.set.gfx>=3&&/^a_pil_/.test(name));}
 function clearScene(){if(G.vanRadio){try{G.vanRadio.s.stop();}catch(e){}G.vanRadio=null;}G.ghosts=[];G.wires=[];G.gasRooms=[];if(G.scene){G.scene.traverse(o=>{if(o.geometry&&o.userData.own)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();});}G.archMats={};G.composer=null;G.lightning=null;G.crLights=[];G.scene=new THREE.Scene();G.objs=[];G.objById={};G.creatures=[];G.doors={};G.lights=[];G.lightPool=[];G.props=[];G.docs=[];G.avatars={};G.pings=[];G.markers=[];G.flareObjs=[];G.lamps={};G.elevator=null;}
 function buildWorld(map){
-  clearScene();const sc=G.scene,pal=map.loc.pal;const adrop=Assets.g.kit?(ARCH_DROP[archStyle(map)[4]]||0):0;
+  camUnshift();clearScene();const sc=G.scene,pal=map.loc.pal;const adrop=Assets.g.kit?(ARCH_DROP[archStyle(map)[4]]||0):0;
   const fogC=new THREE.Color(pal.ceil).multiplyScalar(0.3).lerp(new THREE.Color(0x04070c),0.55);sc.background=fogC;sc.fog=new THREE.FogExp2(fogC.getHex(),(S.set.gfx>=1?0.026:0.038)*(map.loc.fog||1));
   const dk=map.loc.dark?0.45:1;sc.add(new THREE.AmbientLight(0x8090a8,0.16*dk));const hemi=new THREE.HemisphereLight(0x223040,0x120c08,0.22*dk);sc.add(hemi);G.hemi=hemi;
   const ltex=map.loc.tex||{};disposeSurf(G.wallTex);disposeSurf(G.floorTex);disposeSurf(G.ceilTex);const wallTex=G.wallTex=mkWallTex(ltex.wall||'block',pal.wall,map.seed),floorTex=G.floorTex=mkFloorTex(ltex.floor||'tiles',pal.floor,map.seed),ceilTex=G.ceilTex=mkFloorTex('ceil',pal.ceil,map.seed,true),yardTex=mkTex('concrete','#1a1c1e');
