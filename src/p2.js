@@ -208,6 +208,7 @@ const EVENT_DEFS=[
  {id:'intern',w:0.4,minStage:1,d:'The Intern'},
 ];
 const CREATURES={
+ operator:{n:'The Operator',ic:'☎',major:true,threat:3,d:'Calls your radio. Do not answer it. No walking, no talking, no radio until it hangs up.'},
  echo:{n:'The Echo',ic:'🗣',major:true,threat:3,d:'Listens. Learns voices. Uses them. It only moves when nobody is looking at it.'},
  crawler:{n:'The Crawler',ic:'🕷',major:true,threat:3,d:'Lives in the vents. Hates crowds. Loves loners.'},
  lighteater:{n:'The Light Eater',ic:'🌑',major:true,threat:2,d:'Comes for the light. Turn it off. Good luck.'},
@@ -232,7 +233,7 @@ const COS_UNLOCK={Hair_Afro:{ach:'first'},Hair_Bun:{ach:'quiet'},Hair_Long:{ach:
 const PRESTIGE_TITLES=['','Veteran','Foreman','Site Lead','Director','Founder'];
 const PRESTIGE_PERKS=[{n:'Second wind',d:'+15% stamina'},{n:'Company radio',d:'Your radio battery never dies'},{n:'Soft boots',d:'Your footsteps are 20% quieter'},{n:'Deep pockets',d:'+1 pocket slot'},{n:'Flare stash',d:'+2 flares every run'}];
 function perk(n){return (S.prestige||0)>=n;}
-const ECOSYSTEMS=[['echo','crawler'],['lighteater','echo'],['window','crawler'],['hound','stack','drifter'],['echo','hound'],['warden'],['drifter','stack','window'],['lighteater','hound'],[],['crawler','stack'],['echo','window','drifter'],['hound','drifter'],['mourner','hound'],['hanger','crawler'],['collector','echo'],['sleeper'],['collector','hanger','drifter'],['mourner','lighteater','stack'],['sleeper','collector'],['hanger','window'],['collector','hound','mourner'],['mimic','hound'],['swarm','lighteater'],['burrower','echo'],['twin','window'],['mimic','swarm','collector'],['burrower','twin'],['swarm','drifter','stack'],['mimic','hanger'],['twin','crawler'],['burrower','mimic','drifter']];
+const ECOSYSTEMS=[['operator'],['operator','hound'],['operator','collector'],['operator','stack','drifter'],['operator','crawler'],['echo','crawler'],['lighteater','echo'],['window','crawler'],['hound','stack','drifter'],['echo','hound'],['warden'],['drifter','stack','window'],['lighteater','hound'],[],['crawler','stack'],['echo','window','drifter'],['hound','drifter'],['mourner','hound'],['hanger','crawler'],['collector','echo'],['sleeper'],['collector','hanger','drifter'],['mourner','lighteater','stack'],['sleeper','collector'],['hanger','window'],['collector','hound','mourner'],['mimic','hound'],['swarm','lighteater'],['burrower','echo'],['twin','window'],['mimic','swarm','collector'],['burrower','twin'],['swarm','drifter','stack'],['mimic','hanger'],['twin','crawler'],['burrower','mimic','drifter']];
 const OBJECTIVES=[
  {id:'quota',n:q=>'Recover at least '+fmt(q)+' cr of material'},
  {id:'researcher',n:()=>'Find the missing researcher (recover the tag)'},
@@ -241,6 +242,9 @@ const OBJECTIVES=[
  {id:'drive',n:()=>'Retrieve the encrypted hard drive'},
  {id:'samples',n:()=>'Collect 3 biological samples'},
  {id:'beacon',n:()=>'Activate the extraction beacon'},
+ {id:'survivor',n:w=>'Find '+w+' and carry them to the van'},
+ {id:'evidence',n:()=>'Photograph the three bodies with the Polaroid'},
+ {id:'breakers',n:()=>'Restore power: throw the breaker on every floor'},
  {id:'signal',n:()=>'Shut The Signal down: four generators, in order'},
 ];
 const OPTIONALS=[{id:'nodie',n:'Nobody goes down',b:0.25},{id:'all',n:'All players return',b:0.15},{id:'docs',n:'Recover 2 documents',b:0.12},{id:'nobreak',n:'Break nothing',b:0.1},{id:'classified',n:'Recover a CLASSIFIED item',b:0.35},{id:'deep',n:'Reach the deepest floor',b:0.2}];

@@ -28,7 +28,7 @@ function allPlayers(){const arr=[{id:P.id,pos:P.pos,k:P.k,flash:P.flash&&P.batt>
 function alivePlayers(){return allPlayers().filter(p=>!p.dead&&!p.inVan);}
 /* ================= CREATURES ================= */
 /* pace per creature (player: walk 4.1, sprint 6.4). speed = wander/patrol, hunt = burst chase speed, burst = seconds it can hold the chase speed, rest = seconds of exhaustion afterwards (capped at tired speed 2.8) */
-const CR_CFG={echo:{hear:40,sight:16,speed:1.2,hunt:4.6,burst:4,rest:5,hover:0,r:0.45,h:2.9},crawler:{hear:25,sight:20,speed:2.0,hunt:6.0,burst:2.5,rest:6,hover:0,r:0.7,h:1.0},lighteater:{hear:8,sight:30,speed:1.4,hunt:2.4,burst:99,rest:0,hover:1.0,r:0.9,h:1.6},window:{hear:0,sight:0,speed:0,hunt:0,burst:99,rest:0,hover:0,r:0.4,h:2.1},hound:{hear:55,sight:11,speed:2.2,hunt:5.9,burst:2.0,rest:5.5,hover:0,r:0.5,h:1.0},stack:{hear:0,sight:0,speed:0,hunt:4.2,burst:3,rest:6,hover:0,r:0.5,h:1.2},drifter:{hear:0,sight:0,speed:0.5,hunt:0.5,burst:99,rest:0,hover:1.4,r:0.5,h:1.2},warden:{hear:30,sight:40,speed:2.0,hunt:3.0,burst:99,rest:0,hover:0,r:0.85,h:3.5},mourner:{hear:0,sight:0,speed:0,hunt:0,burst:99,rest:0,hover:0,r:0.5,h:1.8},hanger:{hear:0,sight:0,speed:0,hunt:0,burst:99,rest:0,hover:0,r:0.5,h:2.4},collector:{hear:20,sight:14,speed:2.0,hunt:3.8,burst:4,rest:4,hover:0,r:0.5,h:1.3},sleeper:{hear:60,sight:10,speed:2.4,hunt:5.6,burst:3,rest:7,hover:0,r:1.7,h:2.2},mimic:{hear:0,sight:12,speed:2.8,hunt:4.9,burst:3,rest:6,hover:0,r:0.45,h:0.7},swarm:{hear:0,sight:20,speed:1.3,hunt:2.4,burst:99,rest:0,hover:1.4,r:0.8,h:1.6},burrower:{hear:30,sight:0,speed:2.2,hunt:2.2,burst:99,rest:0,hover:0,r:0.8,h:1.3},twin:{hear:0,sight:16,speed:0.9,hunt:6.6,burst:1.6,rest:8,hover:0,r:0.45,h:2.1}};
+const CR_CFG={operator:{hear:0,sight:0,speed:0,hunt:6.4,burst:99,rest:0,hover:0,r:0.45,h:2.2},echo:{hear:40,sight:16,speed:1.2,hunt:4.6,burst:4,rest:5,hover:0,r:0.45,h:2.9},crawler:{hear:25,sight:20,speed:2.0,hunt:6.0,burst:2.5,rest:6,hover:0,r:0.7,h:1.0},lighteater:{hear:8,sight:30,speed:1.4,hunt:2.4,burst:99,rest:0,hover:1.0,r:0.9,h:1.6},window:{hear:0,sight:0,speed:0,hunt:0,burst:99,rest:0,hover:0,r:0.4,h:2.1},hound:{hear:55,sight:11,speed:2.2,hunt:5.9,burst:2.0,rest:5.5,hover:0,r:0.5,h:1.0},stack:{hear:0,sight:0,speed:0,hunt:4.2,burst:3,rest:6,hover:0,r:0.5,h:1.2},drifter:{hear:0,sight:0,speed:0.5,hunt:0.5,burst:99,rest:0,hover:1.4,r:0.5,h:1.2},warden:{hear:30,sight:40,speed:2.0,hunt:3.0,burst:99,rest:0,hover:0,r:0.85,h:3.5},mourner:{hear:0,sight:0,speed:0,hunt:0,burst:99,rest:0,hover:0,r:0.5,h:1.8},hanger:{hear:0,sight:0,speed:0,hunt:0,burst:99,rest:0,hover:0,r:0.5,h:2.4},collector:{hear:20,sight:14,speed:2.0,hunt:3.8,burst:4,rest:4,hover:0,r:0.5,h:1.3},sleeper:{hear:60,sight:10,speed:2.4,hunt:5.6,burst:3,rest:7,hover:0,r:1.7,h:2.2},mimic:{hear:0,sight:12,speed:2.8,hunt:4.9,burst:3,rest:6,hover:0,r:0.45,h:0.7},swarm:{hear:0,sight:20,speed:1.3,hunt:2.4,burst:99,rest:0,hover:1.4,r:0.8,h:1.6},burrower:{hear:30,sight:0,speed:2.2,hunt:2.2,burst:99,rest:0,hover:0,r:0.8,h:1.3},twin:{hear:0,sight:16,speed:0.9,hunt:6.6,burst:1.6,rest:8,hover:0,r:0.45,h:2.1}};
 const TIRED_SPEED=2.8;
 function paceSpeed(c,speed,dt){const cfg=CR_CFG[c.kind];if(!cfg||speed<=0)return speed;speed=Math.min(speed,Math.max(cfg.speed,cfg.hunt)*1.15);const fast=speed>cfg.speed*1.05+0.05;
   if(c.restT>0){c.restT-=dt;if(c.restT<=0)c.tired=false;return Math.min(speed,Math.min(TIRED_SPEED,Math.max(cfg.speed,1.0)));}
@@ -53,6 +53,7 @@ function spawnCreature(kind,x,z,k,opts){opts=opts||{};const id=opts.id||('c'+(cr
   if(kind==='swarm'){c.state='wander';c.pos.y=layerY(k)+1.4;}
   if(kind==='burrower'){c.state='lurk';c.visible=true;c.trackT=0;c.rumbleT=0;}
   if(kind==='twin'){c.state='approach';c.stare=0;c.waveT=3;const lb=mkLabel(nameOf(opts.who!==undefined?opts.who:P.id)||'You','#9ad');lb.material.depthTest=true;lb.position.y=2.35;c.rig.root.add(lb);}
+  if(kind==='operator'){c.state='wait';c.cool=14+Math.random()*12;c.lampM=[];try{const om=Assets.clone('kit','nc_operator');c.rig.root.add(om);om.traverse(q=>{if(q.isMesh&&q.material&&q.material.name==='kx_op_lamp_light'){q.material=q.material.clone();c.lampM.push(q.material);}});}catch(e){}}
   initHeadTrack(c);c.rig.play(kind==='drifter'?'float':'idle',0);
   G.creatures.push(c);if(mpHost()&&MP.on)bcast({t:'ev',k:'spawn',id,kind,p:[x,c.pos.y,z],l:k,st:c.state,who:opts.who});
   if(!S.stats.creaturesMet[kind]){S.stats.creaturesMet[kind]=true;}
@@ -137,7 +138,10 @@ function creatureDoors(c,hx,hz,speed,dt){
 function setDoorHost(d,o,slam){d.target=o;const p=new THREE.Vector3(d.x,layerY(d.k)+1,d.z);Aud.door(p,slam);if(slam)doorSlamFeel(d);if(MP.on)bcast({t:'ev',k:'door',id:d.id,o,slam:!!slam});}
 function hostDamage(pid,amt,src){if(pid===P.id){hurt(amt,src);return;}if(MP.on)sendTo(pid,{t:'ev',k:'damage',amt,src});}
 function hostEvent(pid,ev){if(pid===P.id)applyLocalEvent(ev);else if(MP.on)sendTo(pid,{t:'ev',k:'local',ev});}
-function applyLocalEvent(ev){if(ev.k==='photo'){if(G.mission){G.mission.photoed=G.mission.photoed||{};G.mission.photoed[ev.kind]=true;}S.photos=S.photos||{};if(!S.photos[ev.kind]){S.photos[ev.kind]=Date.now();save();}return;}
+function applyLocalEvent(ev){
+  if(ev.k==='opcall'){G.opCall={until:G.t+ev.t};Aud.radioClick();Aud.radioStatic(ev.t,0.2);Aud.creature('ring',null,0.9);$('radio').classList.add('rx');if(VOICE.clips&&VOICE.clips.length)setTimeout(()=>{if(G.opCall)echoPlayClip(null,true,0.8);},2200);subtitle('[your radio] "...are you there?"');if(!hintOnce('operator','YOUR RADIO IS RINGING. Do not answer it: stand still, no talking, no radio, until it stops. It only keeps what it is given.'))toast('IT IS CALLING. GIVE IT NOTHING.','big');return;}
+  if(ev.k==='opend'){G.opCall=null;$('radio').classList.remove('rx');if(ev.a){toast('YOU ANSWERED.','big');Aud.sting('scare');G.fx.glitch=Math.max(G.fx.glitch,0.9);G.fx.shake+=1;}else{subtitle('[it hung up]');Aud.radioClick();}return;}
+  if(ev.k==='opjam'){P.radio.on=false;P.radio.batt=0;G.fx.glitch=1.2;G.fx.shake+=2;toast('It has your voice now. Your radio is dead.','big');return;}if(ev.k==='photo'){if(G.mission){G.mission.photoed=G.mission.photoed||{};G.mission.photoed[ev.kind]=true;}S.photos=S.photos||{};if(!S.photos[ev.kind]){S.photos[ev.kind]=Date.now();save();}return;}
   if(ev.k==='yank'){if(P.hidden)setHidden(false);toast('IT FOUND YOU','big');Aud.sting('scare');G.fx.shake+=1.2;G.fx.glitch=Math.max(G.fx.glitch,0.8);P.kick=1;return;}
   if(ev.k==='whisper'){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const p=new THREE.Vector3(P.pos.x-fx*0.5,P.pos.y+1.5,P.pos.z-fz*0.5);if(!Aud.play('whisper_'+(ev.i||1),p,1.0,{noVar:true}))Aud.creature('echo',p,1);setTimeout(()=>Aud.play('breath_close',p,0.5),900);G.fx.shake+=0.25;G.fx.glitch=Math.max(G.fx.glitch,0.35);if(S.set.subs)subtitle('[...right behind you]');Aud.duck(0.7,2.5);return;}
   if(ev.k==='doorbehind'){if(S.set.subs)subtitle('[the door you closed just opened]');G.fx.shake+=0.15;return;}
@@ -148,6 +152,19 @@ function updateCreaturesHost(dt){if(G.mission&&G.mission.zero)sigTick(dt);const 
   while(NOISES.length>60)NOISES.shift();
   for(const c of G.creatures.slice()){c.timer-=dt;if(c.stunT>0){c.stunT-=dt;c.anim='idle';if(c.rig&&c.rig.root)c.rig.root.rotation.z=Math.sin(G.t*30)*0.03;continue;}if(c.suspect!==undefined&&c.suspect!==null){const sp=allPlayers().find(p=>p.id===c.suspect);if(!sp||!sp.hidden||G.t-c.suspectT>25||sp.k!==c.k){c.suspect=null;}else{const d=c.pos.distanceTo(sp.pos);if(d<2.0){hostEvent(sp.id,{k:'yank'});hostDamage(sp.id,18,c.kind);c.suspect=null;c.cool=Math.max(c.cool||0,1.5);crSfx(c,c.kind,1.2);creatureAttackNoted(c);}else{moveTo(c,sp.pos.x,sp.pos.z,sp.k,(CR_CFG[c.kind]&&CR_CFG[c.kind].hunt)||3,dt);c.anim='run';c.pos.y=lerp(c.pos.y,groundY(G.map,c.k,c.pos.x,c.pos.z)+(CR_CFG[c.kind]?CR_CFG[c.kind].hover:0),dt*5);continue;}}}c.cool-=dt;const cfg=CR_CFG[c.kind];const spd=cfg.speed*(calm?0.85:1),hunt=cfg.hunt*(calm?0.85:1)*(G.stage>=6?1.15:1);
     switch(c.kind){
+    case 'operator':{
+      const tgt=()=>allPlayers().find(p=>p.id===c.target);
+      if(c.state==='wander'||c.state==='wait'){c.state='wait';c.anim='idle';if(c.cool<=0){const n=nearestPlayer(c,p=>!p.inVan&&!p.downed);if(n){opMove(c,opCell(n.p,false));c.target=n.p.id;c.state='stand';c.timer=2.6;}else c.cool=6;}}
+      else if(c.state==='stand'){c.anim='idle';const pl=tgt();if(pl)c.yaw=Math.atan2(pl.pos.x-c.pos.x,pl.pos.z-c.pos.z);if(c.timer<=0){if(pl&&!pl.dead&&!pl.inVan&&pl.k===c.k&&c.pos.distanceTo(pl.pos)<30){c.state='call';c.timer=8;c.grace=G.t+1.7;hostEvent(pl.id,{k:'opcall',t:8});crSfx(c,'ring',1);}else{c.state='wait';c.cool=8;}}}
+      else if(c.state==='call'){c.anim='idle';const pl=tgt();if(!pl||pl.dead||pl.inVan||pl.k!==c.k){if(pl)hostEvent(pl.id,{k:'opend',a:0});c.state='wait';c.cool=20;opMove(c,pl?opCell(pl,true):null);break;}
+        c.yaw=Math.atan2(pl.pos.x-c.pos.x,pl.pos.z-c.pos.z);let ans=false;
+        if(G.t>c.grace){if(pl.speed>1.1)ans=true;const av=G.avatars[pl.id];if(pl.local?(P.radio.on||P.talk):!!(av&&(av.talk||av.radio)))ans=true;for(const n of NOISES)if(n.pid===pl.id&&n.t>c.grace&&n.loud>=0.25)ans=true;}
+        if(ans){c.state='hunt';c.timer=9;hostEvent(pl.id,{k:'opend',a:1});creatureAttackNoted(c);G.director.aggro+=0.3;}
+        else if(c.timer<=0){hostEvent(pl.id,{k:'opend',a:0});c.state='wait';c.cool=34+Math.random()*20;c.goT=G.t+2.2;}}
+      else if(c.state==='hunt'){c.anim='run';const pl=tgt();if(!pl||pl.dead||pl.inVan||c.timer<=0){c.state='wait';c.cool=26;c.goT=G.t+0.8;break;}
+        moveTo(c,pl.pos.x,pl.pos.z,pl.k,hunt,dt);if(pl.k===c.k&&c.pos.distanceTo(pl.pos)<reach('operator')){hostDamage(pl.id,32,'operator');hostEvent(pl.id,{k:'opjam'});crSfx(c,'scream',1.2);c.state='wait';c.cool=32;c.goT=G.t+0.7;}}
+      if(c.goT&&G.t>c.goT&&c.state==='wait'){c.goT=0;const n=nearestPlayer(c,p=>!p.dead);if(n)opMove(c,opCell(n.p,true));}
+      break;}
     case 'echo':{
       if(c.state==='wander'){if(!c.wp||moveTo(c,c.wp.x,c.wp.z,c.wp.k,spd,dt)){c.wp=randomWalkCell(G.map,Math.random()<0.7?c.k:ri(Math.random,0,G.map.L-1));}c.anim='walk';
         if(c.lastHeard&&G.t-c.lastHeard.t<1&&c.lastHeard.loud>0.2){c.state='listen';c.timer=2.2;c.anim='listen';}}
@@ -334,6 +351,7 @@ function stackReveal(c,pid){if(c.state!=='hidden')return;c.state='reveal';c.time
 function updateCreaturesVisual(dt){for(const c of G.creatures){if(!mpHost()&&c.net){c.pos.lerp(c.net.p,Math.min(1,dt*10));const dy=((c.net.yaw-c.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;c.yaw+=dy*Math.min(1,dt*10);c.k=c.net.k;c.visible=c.net.vis;c.ceiling=c.net.ceil;c.state=c.net.st;if(c.net.anim)c.anim=c.net.anim;}
   const r=c.rig;r.root.visible=c.visible;r.root.position.copy(c.pos);r.root.rotation.set(c.ceiling?Math.PI:0,c.yaw,0);
   if(c.kind==='lighteater')r.root.rotation.z=Math.sin(G.t*0.8)*0.08;
+  if(c.kind==='operator'){const st=c.state,on=st==='call'?(Math.sin(G.t*20)>0?3.2:0.2):st==='hunt'?3.2:0.25;if(c.lampM)for(const lm of c.lampM)lm.emissiveIntensity=on;if(st==='hunt'){/* it does not walk. It is transmitted. */r.root.position.x+=(Math.random()-0.5)*0.09;r.root.position.z+=(Math.random()-0.5)*0.09;r.root.rotation.z=(Math.random()-0.5)*0.1;r.root.visible=c.visible&&Math.random()>0.16;}else if(st==='call')r.root.rotation.z=Math.sin(G.t*1.3)*0.025;}
   const an=c.anim||'idle';if(an!==c.curAnim){c.curAnim=an;const once=['lunge','pounce','eat','reveal','smash','bite','reach','rise','scream','drop','wake','surface','sink','wave'].indexOf(an)>=0||(an==='grab'&&c.kind==='collector');r.play(an,0.15,once);}
   if(!c.prevP)c.prevP=c.pos.clone();c.spdS=lerp(c.spdS||0,dt>0?Math.min(12,c.pos.distanceTo(c.prevP)/dt):0,Math.min(1,dt*8));
   r.mixer.update(dt);procAnim(c,r,an,dt);
@@ -473,8 +491,9 @@ function checkObjectives(){const o=G.mission.objective;if(o.done)return;if(o.id=
   else if(o.id==='researcher'){const t=G.objById.objtag;if(t&&t.inVan)objectiveProgress('researcher');}
   else if(o.id==='drive'){const t=G.objById.drive_obj;if(t&&t.inVan)objectiveProgress('drive');}
   else if(o.id==='samples'){let n=0;for(const ob of G.objs)if(ob.inVan&&ob.kind==='item'&&ITEMS[ob.tpl]&&ITEMS[ob.tpl].sample)n++;if(n>=3)objectiveProgress('samples');}
-  else if(o.id==='artifact'){const t=G.objById.artifact;if(t&&t.inVan)objectiveProgress('artifact');}}
-function updateObjHud(){const o=G.mission.objective;$('objMain').innerHTML=(o.done?'':'▸ ')+o.text+(o.id==='quota'?' <span class="dim">('+fmt(vanValue())+' / '+fmt(o.quota)+')</span>':'');const opts=G.mission.optionals.map(x=>(x.failed?'✖ ':x.done?'':'○ ')+x.n).join(' · ');$('objOpt').textContent=opts;}
+  else if(o.id==='artifact'){const t=G.objById.artifact;if(t&&t.inVan)objectiveProgress('artifact');}
+  else if(o.id==='survivor'){const t=G.objById.survivor;if(t){if(t.inVan)objectiveProgress('survivor');else if(t.held===P.id&&G.t>(P.survNext||0)){/* he will not stay quiet */if(P.survNext){emitNoise(P.pos,P.k,0.55,'voice');if(S.set.subs)subtitle(pick(['[he coughs]','[he is trying to say something]','[he groans]','["...count them again..."]'],Math.random));Aud.tone(120+Math.random()*50,0.3,'sawtooth',0.05,null,{lp:480});}P.survNext=G.t+3.5+Math.random()*4.5;}}}}
+function updateObjHud(){const o=G.mission.objective;$('objMain').innerHTML=(o.done?'':'▸ ')+o.text+(o.id==='quota'?' <span class="dim">('+fmt(vanValue())+' / '+fmt(o.quota)+')</span>':objCount(o));const opts=G.mission.optionals.map(x=>(x.failed?'✖ ':x.done?'':'○ ')+x.n).join(' · ');$('objOpt').textContent=opts;}
 /* motion sensor */
 let sensorT=0;function updateSensor(dt){if(!S.up.sensor||P.dead)return;let best=1e9,bc=null;const rng=S.up.sensor>=2?25:15;for(const c of G.creatures){if(!c.visible||c.k!==P.k)continue;const d=c.pos.distanceTo(P.pos);if(d<rng&&d<best){best=d;bc=c;}}sensorT-=dt;if(bc&&sensorT<=0){sensorT=clamp(best/rng,0.12,1)*1.4;Aud.tone(1400,0.06,'square',0.05);if(S.up.sensor>=2&&Math.random()<0.3){const dx=bc.pos.x-P.pos.x,dz=bc.pos.z-P.pos.z;const ang=Math.atan2(dx,-dz);const rel=((ang-P.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;const dir=Math.abs(rel)<0.6?'ahead':rel>0?'right':'left';$('noiseT').textContent='SENSOR: '+Math.round(best)+'m '+dir;}}}
 
@@ -497,6 +516,9 @@ function updateLightsFx(dt){updateVanLock(dt);updateDissolve(dt);updateGhosts(dt
 }
 
 function spawnCell(k,rng){for(let i=0;i<30;i++){const c=randomWalkCell(G.map,k,rng);if(k===0&&G.mission&&(G.mission.time||0)<90&&dist2(c.x,c.z,G.map.van.x,G.map.van.z)<18)continue;const rid=roomAt(G.map,k,c.x,c.z);const r=G.map.layers[k].rooms.find(q=>q.id===rid);if(r&&r.safe)continue;return c;}return randomWalkCell(G.map,k,rng);}
+/* ---- THE OPERATOR: it calls. Whoever it calls must give it nothing. ---- */
+function opCell(p,far){for(let i=0;i<50;i++){const c=randomWalkCell(G.map,p.k);const d=dist2(c.x,c.z,p.pos.x,p.pos.z);if(far?d>26:(d>7&&d<16&&(i>30||losClear(G.map,p.k,p.pos.x,p.pos.z,c.x,c.z))))return c;}return null;}
+function opMove(c,cell){if(!cell)return;c.pos.set(cell.x,groundY(G.map,cell.k,cell.x,cell.z),cell.z);c.k=cell.k;c.path=null;}
 function spawnEco(kind,k,rp,rng){const m=G.map;
   if(kind==='stack'){const r=pick(m.layers[k].rooms,rng);spawnCreature('stack',r.cx+1,r.cz-1,k);}
   else if(kind==='sleeper'){const r=m.deepRoom;spawnCreature('sleeper',r.cx,r.cz,r.k);}

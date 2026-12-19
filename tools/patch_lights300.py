@@ -19,7 +19,7 @@ def rep(s, a, b, tag):
     return s.replace(a, b)
 
 s = rd('p4.js')
-s = rep(s, "function spawnObj(d){const o={", "/* ---- lights v300: a light that is only a record; cullFloors lends it one of the eight real ones ---- */\nfunction xLight(c,i,d,dec,k){const l=new THREE.PointLight(c,i,d,dec);l.userData.k=k;(G.vl||(G.vl=[])).push(l);return l;}\nfunction spawnObj(d){const o={", 'fn')
+if 'function xLight(' not in s: s = rep(s, "function spawnObj(d){const o={", "/* ---- lights v300: a light that is only a record; cullFloors lends it one of the eight real ones ---- */\nfunction xLight(c,i,d,dec,k){const l=new THREE.PointLight(c,i,d,dec);l.userData.k=k;(G.vl||(G.vl=[])).push(l);return l;}\nfunction spawnObj(d){const o={", 'fn')
 s = rep(s, "camUnshift();clearScene();const sc=G.scene,pal=map.loc.pal;",
         "camUnshift();clearScene();const sc=G.scene,pal=map.loc.pal;G.vl=[];G.xl=[];for(let i=0;i<8;i++){const l=new THREE.PointLight(0xffffff,0,1,2);sc.add(l);G.xl.push(l);}G.avSpots=[];for(let i=0;i<3;i++){const sp=new THREE.SpotLight(0xfff0d0,0,20,0.45,0.5,1.4);sp.userData.free=true;sc.add(sp);sc.add(sp.target);G.avSpots.push(sp);}", 'pool')
 s = rep(s, "const gl=new THREE.PointLight(0x8fc04a,0.45,Math.max(w,d),2);gl.position.set(r.cx,y+1.2,r.cz);grp.add(gl);", "const gl=xLight(0x8fc04a,0.45,Math.max(w,d),2,k);gl.position.set(r.cx,y+1.2,r.cz);", 'gas')

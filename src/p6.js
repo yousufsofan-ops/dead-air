@@ -77,6 +77,8 @@ case 'grab':{const o=G.objById[a.id];if(!o||o.carrier||o.held!==null&&o.held!==i
     case 'power':doPowerRemote();bcast({t:'ev',k:'power'});break;
     case 'term':{const t=G.map.specials.terminal;if(t&&!t.done){t.done=true;spawnObj({kind:'item',tpl:17,value:1600,x:t.x,z:t.z-0.8,k:t.k,id:'drive_obj'});bcast({t:'ev',k:'term'});}break;}
     case 'beacon':{const t=G.map.specials.beacon;if(t&&!t.done){t.done=true;objectiveProgress('beacon');G.director.aggro+=0.8;bcast({t:'ev',k:'beacon'});}break;}
+    case 'brk':breakerApply(a.i);G.director.aggro+=0.35;bcast({t:'ev',k:'brk',i:a.i});break;
+    case 'evid':evidenceDone(a.i);bcast({t:'ev',k:'evid',i:a.i});break;
     case 'hatch':G.map.hatch.found=true;bcast({t:'ev',k:'hatch'});break;
     case 'revive':hostRevive(a.id);break;
     case 'heal':hostHeal(a.id,50);break;
@@ -127,6 +129,8 @@ function clientEvent(d){if(G.state!=='play'&&['spawn'].indexOf(d.k)<0)return;
     case 'power':doPowerRemote();break;
     case 'term':{const t=G.map.specials.terminal;if(t){t.done=true;spawnObj({kind:'item',tpl:17,value:1600,x:t.x,z:t.z-0.8,k:t.k,id:'drive_obj'});}break;}
     case 'beacon':{const t=G.map.specials.beacon;if(t){t.done=true;objectiveProgress('beacon');Aud.alarm();}break;}
+    case 'brk':breakerApply(d.i);break;
+    case 'evid':evidenceDone(d.i);break;
     case 'hatch':G.map.hatch.found=true;toast('Emergency hatch located (see map)');break;
     case 'damage':hurt(d.amt,d.src);break;
     case 'local':applyLocalEvent(d.ev);break;
